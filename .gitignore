@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.env
+
+# Slide source files (keep out of the repo)
+*.pptx
+
+# Local assistant notes (never commit)
+CLAUDE.md

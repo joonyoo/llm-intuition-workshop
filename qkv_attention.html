@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Query, Key, Value</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FAFAF7; --surface:#FFFFFF; --ink:#15171C; --ink-2:#4B4F57; --muted:#80848C;
+    --line:#D9DAD3; --grid:#ECECE5; --shade:#F1F1EB;
+    --violet:#4a3aa7; --orange:#eb6834; --aqua:#1baf7a;
+    --violet-soft:#ECE9F7; --orange-soft:#FDEBE3; --aqua-soft:#E0F5EC;
+    --accent:var(--violet); --accent-ink:#FFFFFF;
+    --myth:#B8322B; --fact:#157A55;
+    --shadow:0 1px 2px rgba(21,23,28,.06), 0 8px 24px rgba(21,23,28,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+      --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+      --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+      --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+      --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+    --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+    --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+    --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+    --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible","Helvetica Neue",Arial,sans-serif; font-size:18px; line-height:1.55; padding-inline:clamp(16px,4vw,40px); padding-block:0 96px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; line-height:1.05; text-wrap:balance; margin:0; letter-spacing:-.01em}
+  h1{font-size:clamp(2.6rem,7vw,5.2rem); font-weight:800; font-variation-settings:"opsz" 96}
+  h2{font-size:clamp(1.8rem,3.6vw,2.8rem); font-weight:700; font-variation-settings:"opsz" 72}
+  h3{font-size:1.15rem; font-weight:600}
+  p{margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:"JetBrains Mono",monospace; font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .lede{font-size:clamp(1.15rem,2vw,1.4rem); color:var(--ink-2); max-width:34em; text-wrap:pretty}
+  .prose{max-width:38em; color:var(--ink-2); text-wrap:pretty}
+  .prose strong,.lede strong{color:var(--ink); font-weight:700}
+
+  .bar{position:sticky; top:0; z-index:20; margin-inline:calc(-1 * clamp(16px,4vw,40px)); padding:10px clamp(16px,4vw,40px); background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .bar .brand{font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:1rem; white-space:nowrap}
+  .bar nav{display:flex; gap:4px; flex-wrap:wrap; flex:1}
+  .bar nav a{font-size:.78rem; color:var(--ink-2); text-decoration:none; padding:5px 9px; border-radius:999px; border:1px solid transparent}
+  .bar nav a:hover,.bar nav a:focus-visible{border-color:var(--line); color:var(--ink); outline:none}
+  .bar nav a.on{background:var(--ink); color:var(--bg)}
+  .toggle{font:inherit; font-size:.8rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:6px 12px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:8px}
+  .toggle .dot{width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  .toggle[aria-pressed="true"] .dot{background:var(--accent)}
+  .toggle:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .wrap{max-width:1140px; margin-inline:auto}
+  section.part{padding-block:72px 40px; border-top:1px solid var(--line); scroll-margin-top:64px}
+  .head{display:grid; gap:14px; margin-bottom:32px}
+  .grid-2{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:24px; align-items:start}
+  .grid-2>*{min-width:0}
+  @media (max-width:860px){.grid-2{grid-template-columns:1fr !important}}
+  .stack{display:grid; gap:16px; min-width:0}
+  .hero{padding-block:72px 56px; display:grid; gap:24px}
+  .hero .fact{display:flex; gap:12px; align-items:flex-start; max-width:40em; color:var(--ink-2); font-size:.95rem; padding:14px 16px; border-left:3px solid var(--accent); background:var(--shade)}
+  .hero .fact b{color:var(--ink)}
+  .kbd{font-family:"JetBrains Mono",monospace; font-size:.72rem; border:1px solid var(--line); border-bottom-width:2px; padding:1px 6px; border-radius:4px; color:var(--ink-2); background:var(--surface)}
+
+  .fig{background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; min-width:0}
+  .fig-head{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+  .fig-head h3{font-size:.95rem}
+  .fig-body{padding:12px 16px}
+  .fig-foot{padding:10px 16px 12px; border-top:1px solid var(--line); font-size:.82rem; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:.82rem; color:var(--ink-2)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:12px; height:12px; border-radius:50%; display:inline-block}
+  .sw-v{background:var(--violet)} .sw-a{background:var(--aqua)} .sw-o{background:var(--orange)} .sw-m{background:var(--muted)} .sw-i{background:var(--ink)}
+  .btnrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .btn{font:inherit; font-size:.85rem; font-weight:700; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:7px 14px; border-radius:8px; cursor:pointer}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn:hover{border-color:var(--ink-2)} .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45; cursor:default}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .ctl{display:grid; gap:6px; padding:10px 16px 14px; border-top:1px solid var(--line)}
+  .ctl .row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .ctl label,.ctl .lab{font-family:"JetBrains Mono",monospace; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .ctl .val{font-family:"JetBrains Mono",monospace; font-size:.9rem; color:var(--ink)}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface)}
+  .seg button{font:inherit; font-size:.8rem; font-weight:700; border:0; border-left:1px solid var(--line); background:transparent; color:var(--ink-2); padding:6px 11px; cursor:pointer; white-space:nowrap}
+  .seg button:first-child{border-left:0}
+  .seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+  svg text{font-family:"Atkinson Hyperlegible",Arial,sans-serif}
+  svg .small{font-size:12px; fill:var(--ink-2)}
+  svg .lab{font-size:14px; font-weight:700; fill:var(--ink)}
+  svg .mono{font-family:"JetBrains Mono",monospace; font-size:12px}
+
+  .c3{position:relative; width:100%; aspect-ratio:4/3; min-height:280px; cursor:grab; touch-action:none; background:var(--surface)}
+  .c3:active{cursor:grabbing}
+  .c3 canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  .c3 .hint{position:absolute; left:12px; bottom:10px; font-size:.75rem; color:var(--muted); pointer-events:none}
+  .reads{display:grid; gap:0}
+  .read{display:grid; gap:2px; padding:14px 18px; border-top:1px solid var(--line)}
+  .read:first-child{border-top:0}
+  .read .k{font-size:.8rem; color:var(--muted)}
+  .read .v{font-family:"JetBrains Mono",monospace; font-size:1.4rem; font-weight:600; color:var(--ink)}
+  .read .v small{font-size:.85rem; color:var(--muted); font-weight:400; margin-left:8px}
+  .read .t{font-size:.92rem; color:var(--ink-2)}
+
+  /* sentence chips */
+  .sent{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .chip{font:inherit; font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:1.15rem; padding:6px 14px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--violet); color:var(--accent-ink); border-color:var(--violet)}
+  .chip .pos{font-family:"JetBrains Mono",monospace; font-size:.65rem; font-weight:400; color:var(--muted); margin-right:6px}
+  .chip[aria-pressed="true"] .pos{color:inherit; opacity:.8}
+  .chip.new{border-style:dashed; border-color:var(--violet); color:var(--violet); cursor:default}
+
+  /* comparison table */
+  .cmp{width:100%; border-collapse:collapse; font-size:.95rem}
+  .cmp th,.cmp td{padding:12px 14px; border-top:1px solid var(--line); text-align:left; vertical-align:top}
+  .cmp thead th{border-top:0; font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600}
+  .cmp td:first-child{font-weight:700; color:var(--ink); white-space:nowrap}
+  .cmp td{color:var(--ink-2)}
+  .cmp td.att{color:var(--ink)}
+
+  /* weight bars */
+  .wrows{display:grid; gap:6px; padding:12px 16px}
+  .wrow{display:grid; grid-template-columns:5.5em minmax(0,1fr) 4.2em; gap:10px; align-items:center}
+  .wrow .w{font-family:"Bricolage Grotesque",sans-serif; font-weight:700}
+  .wrow .track{height:16px; background:var(--shade); border-radius:4px; overflow:hidden}
+  .wrow .track i{display:block; height:100%; background:var(--violet); transition:width .35s}
+  .wrow .p{font-family:"JetBrains Mono",monospace; font-size:.85rem; text-align:right}
+  .split{display:flex; height:28px; border-radius:6px; overflow:hidden; border:1px solid var(--line); font-family:"JetBrains Mono",monospace; font-size:.78rem; font-weight:600}
+  .split span{display:flex; align-items:center; padding:0 8px; white-space:nowrap; overflow:hidden; transition:flex-basis .35s}
+  .split .n{background:var(--aqua); color:#fff} .split .f{background:var(--orange); color:#fff}
+  .back{padding:12px 16px 16px; display:grid; gap:8px; border-top:1px solid var(--line)}
+  .back .k{font-size:.82rem; color:var(--muted)}
+
+  /* lenses */
+  .lenses{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:16px}
+  @media (max-width:760px){.lenses{grid-template-columns:1fr}}
+  .lens{border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:grid; gap:6px; align-content:start; background:var(--surface)}
+  .lens .L{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.6rem; line-height:1}
+  .lens .ask{font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .lens .say{font-size:1.02rem; color:var(--ink)}
+  .lens.q{border-top:4px solid var(--violet)} .lens.k{border-top:4px solid var(--aqua)} .lens.v{border-top:4px solid var(--orange)}
+
+  /* matrices */
+  .mxrow{display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:16px}
+  .mx{display:grid; gap:4px; padding:8px 10px; border-left:2px solid var(--ink); border-right:2px solid var(--ink); border-radius:6px}
+  .mx span{font-family:"JetBrains Mono",monospace; font-size:.92rem; text-align:right; min-width:4.2em; padding:3px 6px; border-radius:4px}
+  .mx span.hl{background:var(--violet-soft); color:var(--ink); outline:1px solid var(--violet)}
+  .mx span.click{cursor:pointer}
+  .mxcap{font-family:"JetBrains Mono",monospace; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); text-align:center; margin-top:4px}
+  .op{font-family:"JetBrains Mono",monospace; color:var(--muted); font-size:1.2rem}
+  .arith{padding:12px 16px 16px; font-family:"JetBrains Mono",monospace; font-size:.95rem; color:var(--ink-2); border-top:1px solid var(--line); white-space:pre-wrap}
+  .arith b{color:var(--ink)}
+  .tbl{width:100%; border-collapse:collapse; font-family:"JetBrains Mono",monospace; font-size:.85rem}
+  .tbl th{font-weight:600; color:var(--muted); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; text-align:right; padding:8px 10px}
+  .tbl td{text-align:right; padding:8px 10px; border-top:1px solid var(--line); color:var(--ink)}
+  .tbl td:first-child,.tbl th:first-child{text-align:left; font-family:"Bricolage Grotesque",sans-serif; font-size:1rem; font-weight:700}
+  .tbl tr.sel td{background:var(--violet-soft)}
+  .tbl td.dim{color:var(--muted)}
+  .scroll{overflow-x:auto}
+
+  /* steps */
+  .steps{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+  .steps button{font:inherit; text-align:left; background:transparent; border:0; border-left:1px solid var(--line); padding:10px 14px; cursor:pointer; color:var(--muted); display:grid; gap:2px}
+  .steps button:first-child{border-left:0}
+  .steps button b{font-family:"Bricolage Grotesque",sans-serif; font-size:1rem; color:inherit}
+  .steps button span{font-size:.78rem}
+  .steps button[aria-current="step"]{color:var(--ink); background:var(--violet-soft); box-shadow:inset 0 -3px 0 var(--violet)}
+  @media (max-width:700px){.steps{grid-template-columns:1fr 1fr}}
+  .att td.masked{background:repeating-linear-gradient(45deg,var(--shade),var(--shade) 4px,transparent 4px,transparent 8px); color:var(--muted)}
+  .stagetxt{padding:12px 16px; font-size:.95rem; color:var(--ink-2); border-top:1px solid var(--line)}
+  .stagetxt b{color:var(--ink)}
+
+  /* attention grid */
+  .agrid{display:grid; grid-template-columns:5.5em repeat(5,minmax(0,1fr)); gap:3px; padding:14px 16px; font-family:"JetBrains Mono",monospace; font-size:.78rem}
+  .agrid .h{color:var(--muted); text-align:center; font-size:.7rem; align-self:end}
+  .agrid .r{font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:.95rem; align-self:center; cursor:pointer}
+  .agrid .r.on{color:var(--violet)}
+  .agrid .c{min-height:34px; border-radius:4px; display:grid; place-items:center; border:1px solid var(--line); cursor:pointer}
+  .agrid .c.mask{background:repeating-linear-gradient(45deg,var(--shade),var(--shade) 4px,transparent 4px,transparent 8px); color:var(--muted); cursor:default}
+  .agrid .c.on{outline:2px solid var(--violet); outline-offset:-2px}
+
+  /* vocab */
+  .vrows{display:grid; gap:8px; padding:12px 16px}
+  .vrow{display:grid; grid-template-columns:4.5em minmax(0,1fr) 4.6em; gap:10px; align-items:center}
+  .vrow .w{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:1.05rem}
+  .vrow .track{height:18px; background:var(--shade); border-radius:4px; overflow:hidden}
+  .vrow .track i{display:block; height:100%; background:var(--muted); transition:width .25s}
+  .vrow.top .track i{background:var(--violet)}
+  .vrow .p{font-family:"JetBrains Mono",monospace; font-size:.85rem; text-align:right}
+  .sliders{display:grid; gap:8px; padding:12px 16px 16px; border-top:1px solid var(--line)}
+  .sliders .row{display:grid; grid-template-columns:9.5em minmax(0,1fr) 3em; gap:10px; align-items:center; font-size:.85rem; color:var(--ink-2)}
+  .sliders .row b{font-family:"JetBrains Mono",monospace; text-align:right; color:var(--ink)}
+
+  .mr{display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface)}
+  .mr>div{padding:18px 20px}
+  .mr>div+div{border-left:1px solid var(--line)}
+  .mr .tag{font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .mr .myth .tag{color:var(--myth)} .mr .fact .tag{color:var(--fact)}
+  .mr p{color:var(--ink-2); font-size:1rem} .mr p strong{color:var(--ink)}
+  @media (max-width:640px){.mr{grid-template-columns:1fr} .mr>div+div{border-left:0; border-top:1px solid var(--line)}}
+  .notes{display:none; margin-top:28px; border:1px dashed var(--accent); border-radius:12px; padding:16px 20px; background:var(--violet-soft); color:var(--ink); font-size:.95rem}
+  .notes .nh{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .notes .nh b{font-family:"Bricolage Grotesque",sans-serif}
+  .notes .nh span{font-family:"JetBrains Mono",monospace; font-size:.75rem; color:var(--ink-2)}
+  .notes ul{margin:0; padding-left:20px; display:grid; gap:4px}
+  body.show-notes .notes{display:block}
+  .closing{padding-block:80px 40px; border-top:1px solid var(--line)}
+  .closing .big{font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(1.7rem,4vw,3rem); font-weight:700; line-height:1.15; max-width:22em; text-wrap:balance}
+  .closing .big em{font-style:normal; color:var(--violet)}
+  footer{margin-top:40px; font-size:.82rem; color:var(--muted); max-width:60em; display:grid; gap:6px}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} .wrow .track i,.split span,.vrow .track i{transition:none} }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="brand">Query, Key, Value</div>
+  <nav aria-label="Sections">
+    <a href="#s1">1 · Not a database</a>
+    <a href="#s2">2 · Three questions</a>
+    <a href="#s3">3 · Words to numbers</a>
+    <a href="#s4">4 · Making Q, K, V</a>
+    <a href="#s5">5 · Attention</a>
+    <a href="#s6">6 · The next word</a>
+  </nav>
+  <button class="toggle" id="notesBtn" aria-pressed="false"><span class="dot"></span>Presenter notes</button>
+</div>
+
+<div class="wrap">
+
+<header class="hero" id="top">
+  <div class="eyebrow">Self-attention, end to end · one sentence, every number</div>
+  <h1>Query, Key, Value</h1>
+  <p class="lede">In <strong>"The river bank was muddy"</strong>, how does a model know "bank" means a riverside and not a place for money? Every word asks the others a question, listens in proportion to how well they answer, and blends in what they offer. This page follows that, number by number, from raw words to a prediction for word six.</p>
+  <div class="fact"><span aria-hidden="true">🔦</span><p><b>The one-line version.</b> Each word makes three vectors from itself: a <b>Query</b> (what am I missing?), a <b>Key</b> (what kind of word am I?) and a <b>Value</b> (what meaning do I hand over?). Queries are matched against keys with dot products, softmax turns the matches into percentages, and each word becomes a weighted blend of everyone's values.</p></div>
+  <div class="sent" aria-label="The example sentence"><span class="chip" style="cursor:default"><span class="pos">1</span>The</span><span class="chip" style="cursor:default"><span class="pos">2</span>river</span><span class="chip" style="cursor:default; border-color:var(--violet)"><span class="pos">3</span>bank</span><span class="chip" style="cursor:default"><span class="pos">4</span>was</span><span class="chip" style="cursor:default"><span class="pos">5</span>muddy</span><span class="chip new"><span class="pos">6</span>?</span></div>
+  <p class="prose" style="font-size:.9rem; color:var(--muted)">Six parts, about twenty-five minutes. Use <span class="kbd">→</span> and <span class="kbd">←</span> to move between parts. All numbers are a three-dimensional toy, computed live on the page.</p>
+  <div class="notes"><div class="nh"><b>Opening</b><span>≈ 1 min</span></div><ul>
+    <li>Write "The river bank was muddy" on the board. Ask: "How did you know which bank?" Answer: river and muddy. Attention is the machinery for exactly that.</li>
+    <li>Warn the engineers: the words Query, Key and Value are borrowed from databases, and that is the first thing we have to unlearn.</li></ul></div>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="s1">
+  <div class="head">
+    <div class="eyebrow">Part 1 of 6</div>
+    <h2>Not a database lookup</h2>
+    <p class="lede">A database finds the one row whose key matches and hands back what is stored, unchanged. Attention asks <strong>every</strong> word how relevant it is and hands back a <strong>blend</strong>. Ask both machines about "bank" and compare what comes back.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Same question, two machines</h3><div class="seg" id="dbSeg" role="group" aria-label="Machine"><button data-v="db" aria-pressed="true">Database lookup</button><button data-v="att" aria-pressed="false">Attention</button></div></div>
+      <div class="fig-body" style="padding-bottom:0"><div class="eyebrow" id="dbAsk">Lookup: key = "bank"</div></div>
+      <div class="wrows" id="dbRows"></div>
+      <div class="back"><span class="k" id="dbBackK">What comes back</span><div class="split" id="dbSplit"><span class="n">nature</span><span class="f">finance</span></div><span class="t" id="dbBackT" style="font-size:.92rem; color:var(--ink-2)"></span></div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Two different machines</h3></div>
+      <div class="scroll"><table class="cmp">
+        <thead><tr><th></th><th>Database</th><th>Self-attention</th></tr></thead>
+        <tbody>
+          <tr><td>Mechanism</td><td>Find and fetch: match or no match</td><td class="att">Blend meanings: a weighted average</td></tr>
+          <tr><td>Key</td><td>A fixed index, stored once</td><td class="att">An advertisement computed fresh, every time</td></tr>
+          <tr><td>Result</td><td>One row, 100% or nothing</td><td class="att">A percentage of every word</td></tr>
+          <tr><td>Goal</td><td>Return stored data unchanged</td><td class="att">Turn a generic word into a context-specific one</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Query, Key and Value work like a key-value store."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Nothing is fetched.</strong> Every word contributes a share, the shares come from soft similarity scores, and the result is a new vector that did not exist before. The names are borrowed from databases. The behaviour is not.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 3 min</span></div><ul>
+    <li>Database mode: the lookup finds "bank" and returns its stored entry, still 50/50. Correct, and useless: the ambiguity survives.</li>
+    <li>Flip to Attention: river and muddy get most of the weight, and what comes back leans hard toward nature.</li>
+    <li>"A database answers 'which row?'. Attention answers 'how much of each?'."</li></ul></div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="s2">
+  <div class="head">
+    <div class="eyebrow">Part 2 of 6</div>
+    <h2>Three questions every word asks</h2>
+    <p class="lede">Q, K and V are not three different words, and they are not stored data. They are <strong>three lenses</strong> made from the same word, each built for a different job. Pick a word to see its three.</p>
+  </div>
+  <div class="fig">
+    <div class="fig-head"><div class="sent" id="lensWords" role="group" aria-label="Pick a word"></div><span class="eyebrow">plain-language paraphrase</span></div>
+    <div class="lenses">
+      <div class="lens q"><span class="L">Q</span><span class="ask">Query · "What am I missing?"</span><span class="say" id="lQ"></span></div>
+      <div class="lens k"><span class="L">K</span><span class="ask">Key · "What kind of word am I, to others?"</span><span class="say" id="lK"></span></div>
+      <div class="lens v"><span class="L">V</span><span class="ask">Value · "If you listen to me, what do you get?"</span><span class="say" id="lV"></span></div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:24px">
+    <div class="fig">
+      <div class="fig-head"><h3>One word, three vectors</h3></div>
+      <div class="fig-body"><svg id="threeLens" viewBox="0 0 520 220" width="100%" role="img" aria-label="One word vector X is multiplied by three different matrices to give Q, K and V"></svg></div>
+    </div>
+    <div class="stack">
+      <p class="prose"><strong>Why not one vector for both searching and advertising?</strong> Because what a word looks for is different from what it offers. "muddy" <em>searches</em> for a noun to describe (its Query), <em>advertises</em> itself as an earthy, physical descriptor (its Key), and <em>hands over</em> the idea of wet soil (its Value).</p>
+      <p class="prose">Splitting Key from Value lets a word be <strong>found</strong> for one set of reasons (grammar, topic) while <strong>passing along</strong> a richer, different set of features once it is found.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"The Query is the question the user typed; the Keys and Values are the model's memory."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Every word in the sentence makes its own Q, K and V,</strong> from itself, at that moment. Every word asks, every word answers, all at once, in parallel.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 3 min</span></div><ul>
+    <li>Click "bank": its Query is the ambiguity looking for help. Click "river": its Key announces water and nature. That match is the whole story.</li>
+    <li>Click "muddy" and read all three: the clearest case for keeping Key and Value separate.</li>
+    <li>The paraphrases are ours. Inside a real model these "questions" are directions in a space with hundreds of dimensions and no names.</li></ul></div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="s3">
+  <div class="head">
+    <div class="eyebrow">Part 3 of 6</div>
+    <h2>Words become numbers: X = embedding + position</h2>
+    <p class="lede">Before there is any Q, K or V, each word becomes a vector. Our toy uses three slots: <strong>[part of speech, nature, finance]</strong>. A vocabulary lookup gives each word its fixed vector, then a small position stamp is added so the model knows the word order.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Building X, one step at a time</h3><div class="seg" id="xStep" role="group" aria-label="Step"><button data-v="0" aria-pressed="false">1 · Look up</button><button data-v="1" aria-pressed="false">2 · Add position</button><button data-v="2" aria-pressed="true">3 · = X</button></div></div>
+      <div class="scroll"><table class="tbl" id="xTable"></table></div>
+      <div class="arith" id="xArith"></div>
+      <div class="fig-foot"><span>Toy convention for slot 1: articles ≈ 10, nouns ≈ 20s, adjectives ≈ 40s, verbs ≈ 80s.</span></div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>The five X vectors in 3D</h3><span class="eyebrow">drag to turn · click a word</span></div>
+      <div class="c3" id="xBox"><canvas id="cvX"></canvas><div class="hint">Drag to turn · click an arrow tip</div></div>
+      <div class="fig-foot"><div class="legend"><span><i class="sw-v"></i>bank</span><span><i class="sw-a"></i>river, muddy</span><span><i class="sw-m"></i>The, was</span></div><span id="xPick">bank = [25.3, 50.2, 50.1]</span></div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:24px">
+    <p class="prose">The lookup is the <strong>one step that really is a database</strong>: the same word always gets the same row. "bank" is stuck halfway between nature and finance, because the table cannot know the sentence. Fixing that is attention's job.</p>
+    <p class="prose">Transformers read every word at once, so without the position stamp "river bank" and "bank river" would look identical. In this toy the stamps are tiny next to the word values, so you cannot see them in 3D. In real models they are about the same size as the word vectors.</p>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"The model reads left to right, so it knows the order already."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>All five words are processed in parallel.</strong> Order exists only because a position stamp is added to each vector. Remove it and the sentence becomes a bag of words.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 3 min</span></div><ul>
+    <li>Step through 1 → 2 → 3 and read the "bank" row: [25, 50, 50] + [0.3, 0.2, 0.1] = [25.3, 50.2, 50.1].</li>
+    <li>In 3D, "bank" sits between "river" (pointing up the nature axis) and the finance axis. Drag to show it.</li>
+    <li>Real embeddings have hundreds of slots with no names. Three named slots are a teaching device.</li></ul></div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="s4">
+  <div class="head">
+    <div class="eyebrow">Part 4 of 6</div>
+    <h2>Three learned matrices make Q, K and V</h2>
+    <p class="lede">Training (fill-in-the-blank on huge amounts of text, corrected by backpropagation) produces three fixed grids of numbers: <strong>W<sub>Q</sub></strong>, <strong>W<sub>K</sub></strong> and <strong>W<sub>V</sub></strong>. Every word's X is multiplied by all three. Pick a word and a matrix, then click an output to see its arithmetic.</p>
+  </div>
+  <div class="fig">
+    <div class="fig-head"><div class="sent" id="mxWords" role="group" aria-label="Pick a word"></div><div class="seg" id="mxSeg" role="group" aria-label="Matrix"><button data-v="Q" aria-pressed="false">W<sub>Q</sub> → Query</button><button data-v="K" aria-pressed="true">W<sub>K</sub> → Key</button><button data-v="V" aria-pressed="false">W<sub>V</sub> → Value</button></div></div>
+    <div class="mxrow" id="mxRow"></div>
+    <div class="arith" id="mxArith"></div>
+  </div>
+  <div class="grid-2" style="margin-top:24px; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
+    <div class="fig">
+      <div class="fig-head"><h3>All fifteen vectors</h3><span class="eyebrow">each is [nature, finance]</span></div>
+      <div class="scroll"><table class="tbl" id="qkvTable"></table></div>
+    </div>
+    <div class="stack">
+      <p class="prose"><strong>W<sub>K</sub></strong> squeezes three features into two public labels, [nature, finance]. "river" advertises [9.01, 0.00]: all nature. "bank" advertises [5.02, 5.01]: both.</p>
+      <p class="prose"><strong>W<sub>V</sub></strong> pulls out the payload to hand over, bigger and with a touch of grammar mixed in. <strong>W<sub>Q</sub></strong> builds what each word is looking for. Same input, three different jobs.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Someone designed what Q, K and V should contain."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Nobody designs them.</strong> The three matrices start as random numbers and are shaped by backpropagation until the predictions get good. Our tidy "nature" and "finance" columns are a teaching simplification.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 4 min</span></div><ul>
+    <li>Default view: X<sub>bank</sub> × W<sub>K</sub>. Click the first output and read the line: (25.3 × 0.0) + (50.2 × 0.1) + (50.1 × 0.0) = 5.02.</li>
+    <li>Switch to "river": [9.01, 0.00]. Then to W<sub>V</sub>: [18.22, 0.20]. "river hands over a lot of nature."</li>
+    <li>This is the same row-times-column multiplication as in Hidden Dimensions and Matrix Camera.</li></ul></div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="s5">
+  <div class="head">
+    <div class="eyebrow">Part 5 of 6</div>
+    <h2>Attention: "bank" finds its meaning</h2>
+    <p class="lede">Now the formula, one step at a time: <span class="mono" style="color:var(--ink)">softmax(Q·Kᵀ ÷ √d<sub>k</sub>) · V</span>. Score every key against the query, scale, turn the scores into percentages, then blend the values by those percentages.</p>
+  </div>
+  <div class="fig">
+    <div class="fig-head"><div class="btnrow"><span class="eyebrow">Query word</span><div class="sent" id="atWords" role="group" aria-label="Query word"></div></div><div class="seg" id="maskSeg" role="group" aria-label="Who can be seen"><button data-v="0" aria-pressed="true">Sees every word</button><button data-v="1" aria-pressed="false">Causal mask (GPT)</button></div></div>
+    <div class="steps" id="atSteps">
+      <button data-s="0" aria-current="step"><b>1 · Score</b><span>Q · K for every word</span></button>
+      <button data-s="1"><b>2 · Scale</b><span>divide by √2</span></button>
+      <button data-s="2"><b>3 · Softmax</b><span>scores become percentages</span></button>
+      <button data-s="3"><b>4 · Blend</b><span>weighted sum of values</span></button>
+    </div>
+    <div class="scroll"><table class="tbl att" id="atTable"></table></div>
+    <div class="stagetxt" id="atText"></div>
+    <div class="ctl"><div class="row"><div class="btnrow"><button class="btn" id="atPrev">Back</button><button class="btn primary" id="atNext">Next step</button></div><span class="val" id="atQ"></span></div></div>
+  </div>
+  <div class="grid-2" style="margin-top:24px">
+    <div class="fig">
+      <div class="fig-head"><h3>The blend, in value space</h3><span class="eyebrow">nature payload → · finance payload ↑</span></div>
+      <div class="fig-body"><svg id="vPlot" viewBox="0 0 520 330" width="100%" role="img" aria-label="Each word's value vector as a point; the blended result sits near the words with the most attention"></svg></div>
+      <div class="back"><span class="k" id="splitK">"bank" before attention</span><div class="split" id="splitBefore"><span class="n"></span><span class="f"></span></div><span class="k">after attention</span><div class="split" id="splitAfter"><span class="n"></span><span class="f"></span></div></div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3>Every word attends to every word</h3><span class="eyebrow">rows ask · columns answer</span></div>
+      <div class="agrid" id="aGrid"></div>
+      <div class="fig-foot"><span>Click a row to make that word the query. Striped cells are hidden by the causal mask.</span></div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:24px">
+    <p class="prose"><strong>Why divide by √d<sub>k</sub>?</strong> Dot products grow with the number of dimensions. Dividing by the square root of the key length (here √2) keeps scores in a range where softmax stays soft. Without it, real models with 64 or 128 key dimensions would give almost all the weight to one word, and training would stall.</p>
+    <p class="prose"><strong>Sees every word, or a causal mask?</strong> Encoder models such as BERT let "bank" look at "muddy", which comes later. GPT-style models hide the future: "bank" may only look at The, river and itself. It still leans toward nature, because "river" is already there.</p>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Attention picks the single most relevant word."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>It takes a weighted blend of all of them.</strong> "river" wins the biggest share, but "muddy" and "bank" itself contribute too. The new "bank" vector is a mixture, pulled toward nature in proportion to the attention it paid.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 6 min</span></div><ul>
+    <li>Step 1: "river" and "muddy" score high because their keys point the nature way, like bank's query. "The" and "was" score about 0.</li>
+    <li>Step 3: about 43% river, 30% muddy, 27% bank itself, essentially 0% for The and was.</li>
+    <li>Step 4: the split bar goes from 50/50 to about 84/16 nature. That is "bank" becoming "river bank".</li>
+    <li>Switch on the causal mask: muddy and was disappear, and bank still lands at about 79% nature thanks to river.</li></ul></div>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section class="part" id="s6">
+  <div class="head">
+    <div class="eyebrow">Part 6 of 6</div>
+    <h2>Predicting word six</h2>
+    <p class="lede">In a GPT-style model only the <strong>last slot</strong> has seen the whole sentence, because the causal mask stops earlier words from looking ahead. After attention and a feed-forward layer, the vector in the "muddy" slot is compared with every word in the vocabulary by dot product, and softmax turns the scores into odds for word six.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>The final vector against the vocabulary</h3><span class="eyebrow">drag to turn</span></div>
+      <div class="c3" id="vocBox"><canvas id="cvVoc"></canvas><div class="hint">Drag to turn · final vector drawn at 1/10 scale</div></div>
+      <div class="sliders">
+        <div class="row"><span>Grammar / connector</span><input type="range" id="f0" min="0" max="100" value="10"><b id="f0v">10</b></div>
+        <div class="row"><span>Nature</span><input type="range" id="f1" min="0" max="100" value="90"><b id="f1v">90</b></div>
+        <div class="row"><span>Finance</span><input type="range" id="f2" min="0" max="100" value="0"><b id="f2v">0</b></div>
+      </div>
+      <div class="fig-foot"><div class="legend"><span><i class="sw-v"></i>final vector in the "muddy" slot</span><span><i class="sw-i"></i>vocabulary words</span></div><button class="btn" id="fReset">Back to [10, 90, 0]</button></div>
+    </div>
+    <div class="stack">
+      <div class="fig">
+        <div class="fig-head"><h3>Scores, scaled, then softmax</h3></div>
+        <div class="scroll"><table class="tbl" id="vocTable"></table></div>
+        <div class="vrows" id="vocBars"></div>
+      </div>
+      <div class="fig">
+        <div class="fig-head"><h3>Append and repeat</h3><div class="btnrow"><button class="btn primary" id="pickTop">Pick the most likely</button><button class="btn" id="pickSample">Sample</button><button class="btn" id="pickReset">Reset</button></div></div>
+        <div class="fig-body"><div class="sent" id="grow"></div><p class="prose" id="growTxt" style="font-size:.9rem; margin-top:10px"></p></div>
+      </div>
+    </div>
+  </div>
+  <p class="prose" style="margin-top:24px">The attention output in Part 5 had two numbers per word. Before this step, an output projection and the feed-forward layer map each slot back to the model's full width (three slots in our toy), giving the final vector <span class="mono">[10, 90, 0]</span>: a finished clause that wants a connector, deep in nature, with no finance. Drag the sliders: raise Finance and "vault" climbs.</p>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"The model looks up the next word in a list of likely phrases."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>It scores every word in its vocabulary with one dot product each,</strong> turns the scores into odds, and picks one. Then it appends that word and runs the whole thing again for word seven. Writing is this loop, one word at a time.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 4 min</span></div><ul>
+    <li>Read the "after" row: (10 × 8) + (90 × 3) + (0 × 0) = 350. "vault" scores only 10 because the final vector has zero finance.</li>
+    <li>Divide by 100 (our illustrative scale), softmax: after ≈ 82%, and ≈ 15%, vault ≈ 3%.</li>
+    <li>Drag Finance up to 60: vault overtakes. "Context decides, through one multiplication."</li>
+    <li>Press "Sample" a few times: usually "after", sometimes "and". That randomness is what temperature controls.</li></ul></div>
+</section>
+
+<section class="closing" id="end">
+  <div class="eyebrow" style="margin-bottom:18px">If you remember one sentence</div>
+  <p class="big">Every word asks a question, every word advertises an answer, and each word becomes <em>a blend of everyone's meaning</em>, weighted by how well the answers fit the question.</p>
+  <footer>
+    <span>All vectors and matrices are a three-dimensional toy chosen so the arithmetic is readable. Real models use hundreds to thousands of dimensions, many attention heads in parallel, and dozens of layers, with weights learned rather than designed.</span>
+    <span>The lesson plan does not specify W<sub>Q</sub>. This page uses W<sub>Q</sub> = [[0.02, 0.01], [0.012, 0], [0, 0.01]], chosen so that "bank" attends about 43% to river, 30% to muddy and 27% to itself, as in the plan. Every other number is computed live from the stated embeddings, positions, W<sub>K</sub> and W<sub>V</sub>.</span>
+    <span>The final vector [10, 90, 0], the vocabulary vectors and the divide-by-100 scaling in Part 6 are illustrative. Real models compare against tens of thousands of words, and their scores need no extra scaling.</span>
+    <span>Companion pages: "How a Network Learns" (how the matrices get learned), "Seeing the Letter B", and "Hidden Dimensions" (the dot product as a similarity meter).</span>
+  </footer>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const el = (n,a={},parent) => { const e=document.createElementNS(svgNS,n); for (const k in a) e.setAttribute(k,a[k]); if (parent) parent.appendChild(e); return e; };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const f2 = v => { const r=Math.abs(v)<0.005?0:v; return r.toFixed(2); };
+  const pc = v => (100*v).toFixed(v<0.1?1:0)+'%';
+  const rgba = (hex,a) => { const h=hex.replace('#',''); const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+
+  /* ---------- notes + nav ---------- */
+  const notesBtn = $('#notesBtn');
+  notesBtn.addEventListener('click', () => { const on = notesBtn.getAttribute('aria-pressed')!=='true'; notesBtn.setAttribute('aria-pressed',on); document.body.classList.toggle('show-notes',on); try{localStorage.setItem('qkv-notes',on?'1':'0');}catch(e){} });
+  try{ if (localStorage.getItem('qkv-notes')==='1') notesBtn.click(); }catch(e){}
+  const parts = ['top','s1','s2','s3','s4','s5','s6','end'].map(id => document.getElementById(id));
+  const navLinks = $$('.bar nav a');
+  function current(){ const y=scrollY+innerHeight*0.35; let i=0; parts.forEach((p,k)=>{ if (p.offsetTop<=y) i=k; }); return i; }
+  function markNav(){ const i=current(); navLinks.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+parts[i].id)); }
+  addEventListener('scroll',markNav,{passive:true}); markNav();
+  addEventListener('keydown', e => { if (e.target.matches('input,select,textarea,button,canvas')) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); parts[Math.min(parts.length-1,current()+1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); }
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); parts[Math.max(0,current()-1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); } });
+
+  /* ---------- the toy model (all numbers derive from these) ---------- */
+  const WORDS = ['The','river','bank','was','muddy'];
+  const EMB = {The:[10,0,0], river:[20,90,0], bank:[25,50,50], was:[80,0,0], muddy:[40,85,0]};
+  const POS = [[0.1,0,0],[0.2,0.1,0],[0.3,0.2,0.1],[0.4,0.3,0.2],[0.5,0.4,0.3]];
+  const X = WORDS.map((w,i)=>EMB[w].map((v,d)=>Math.round((v+POS[i][d])*1000)/1000));
+  const W = { Q:[[0.02,0.01],[0.012,0],[0,0.01]], K:[[0,0],[0.1,0],[0,0.1]], V:[[0.01,0.01],[0.2,0],[0,0.2]] };
+  const OUTN = { Q:['wants nature','wants finance'], K:['nature label','finance label'], V:['nature payload','finance payload'] };
+  const mul = (x,M) => M[0].map((_,j)=>x.reduce((s,xi,i)=>s+xi*M[i][j],0));
+  const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
+  const QV = X.map(x=>mul(x,W.Q)), KV = X.map(x=>mul(x,W.K)), VV = X.map(x=>mul(x,W.V));
+  const DK = 2;
+  function attend(qi, causal){ const idx=WORDS.map((_,j)=>j); const vis=idx.map(j=>!causal || j<=qi);
+    const raw=idx.map(j=>dot(QV[qi],KV[j])), sc=raw.map(v=>v/Math.sqrt(DK));
+    const m=Math.max(...sc.filter((_,j)=>vis[j])), e=sc.map((v,j)=>vis[j]?Math.exp(v-m):0), t=e.reduce((s,v)=>s+v,0), w=e.map(v=>v/t);
+    const out=[0,1].map(d=>idx.reduce((s,j)=>s+w[j]*VV[j][d],0));
+    return {raw,sc,w,vis,out}; }
+  const share = v => v[0]/(v[0]+v[1]);
+  function setSplit(elm, v){ const n=share(v), [a,b]=elm.children; a.style.flexBasis=(100*n)+'%'; b.style.flexBasis=(100*(1-n))+'%'; a.textContent=`${Math.round(100*n)}% nature`; b.textContent=`${Math.round(100*(1-n))}% finance`; }
+  function chips(host, sel, onPick, opts){ host.innerHTML=''; WORDS.forEach((w,i)=>{ const b=document.createElement('button'); b.className='chip'; b.innerHTML=`<span class="pos">${i+1}</span>${w}`; b.setAttribute('aria-pressed',i===sel()); b.addEventListener('click',()=>{ onPick(i); host.querySelectorAll('.chip').forEach((c,k)=>c.setAttribute('aria-pressed',k===sel())); }); host.appendChild(b); }); }
+  function segBind(id, fn){ $$(id+' button').forEach(b=>b.addEventListener('click',()=>{ $$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b)); fn(b.dataset.v); })); }
+
+  /* ---------- Part 1: database vs attention ---------- */
+  let dbMode='db';
+  (function(){ const host=$('#dbRows'); WORDS.forEach(w=>{ const r=document.createElement('div'); r.className='wrow'; r.innerHTML=`<span class="w">${w}</span><span class="track"><i></i></span><span class="p"></span>`; host.appendChild(r); }); })();
+  function dbRender(){ const a=attend(2,false), rows=$$('#dbRows .wrow');
+    rows.forEach((r,j)=>{ const w = dbMode==='db' ? (j===2?1:0) : a.w[j]; r.querySelector('i').style.width=(100*w)+'%'; r.querySelector('.p').textContent = dbMode==='db' ? (j===2?'match':'—') : pc(w); });
+    $('#dbAsk').textContent = dbMode==='db' ? 'Lookup: WHERE key = "bank"' : 'Attention: how relevant is each word to "bank"?';
+    $('#dbBackK').textContent = dbMode==='db' ? "What comes back: bank's stored entry, unchanged" : "What comes back: a new blend of everyone's values";
+    const v = dbMode==='db' ? [EMB.bank[1],EMB.bank[2]] : a.out; setSplit($('#dbSplit'), v);
+    $('#dbBackT').textContent = dbMode==='db' ? 'Still 50/50. The lookup is correct and the ambiguity survives.' : 'Leaning hard toward nature. "bank" now means riverbank.'; }
+  segBind('#dbSeg', v=>{ dbMode=v; dbRender(); }); dbRender();
+
+  /* ---------- Part 2: the three lenses ---------- */
+  const LENS = {
+    The:  ['I am an article. Which noun am I introducing?', 'An article: "a specific thing is coming".', 'Very little: just "this particular one".'],
+    river:['I am a noun. Is anything describing me?', 'A noun about water and nature.', 'Flowing water, natural geography.'],
+    bank: ['I am an ambiguous noun. Are there words nearby about water, dirt or money?', 'A noun with two senses, half nature and half finance.', 'Both senses at once: a riverside and a place for money.'],
+    was:  ['I am a linking verb. What is my subject, and what describes it?', 'A past-tense linking verb.', 'A past-tense "is": connects a thing to its description.'],
+    muddy:['I am an adjective about wet texture. Which noun am I describing?', 'A physical, earthy terrain descriptor.', 'Wet soil, dirt, mud.'] };
+  let lensSel=2;
+  function lensRender(){ const t=LENS[WORDS[lensSel]]; $('#lQ').textContent=t[0]; $('#lK').textContent=t[1]; $('#lV').textContent=t[2]; }
+  chips($('#lensWords'), ()=>lensSel, i=>{ lensSel=i; lensRender(); }); lensRender();
+  (function threeLens(){ const sv=$('#threeLens'), cols={Q:'var(--violet)',K:'var(--aqua)',V:'var(--orange)'};
+    const box=(x,y,w,h,txt,sub,col)=>{ el('rect',{x,y,width:w,height:h,rx:10,fill:'var(--surface)',stroke:col||'var(--ink)','stroke-width':2},sv); const t=el('text',{x:x+w/2,y:y+h/2-(sub?6:0),class:'lab','text-anchor':'middle','dominant-baseline':'central'},sv); t.textContent=txt; if (sub){ const s=el('text',{x:x+w/2,y:y+h/2+12,class:'small','text-anchor':'middle'},sv); s.textContent=sub; } };
+    box(14,80,96,60,'X','one word');
+    [['Q',20],['K',90],['V',160]].forEach(([k,y])=>{ el('path',{d:`M110 110 C150 110 150 ${y+20} 190 ${y+20}`,fill:'none',stroke:'var(--line)','stroke-width':2},sv);
+      box(190,y,100,40,`× W${k}`,null,'var(--line)'); el('line',{x1:290,y1:y+20,x2:340,y2:y+20,stroke:'var(--line)','stroke-width':2},sv);
+      box(340,y,166,40,`${k} = ${k==='Q'?'Query':k==='K'?'Key':'Value'}`,null,cols[k]); }); })();
+
+  /* ---------- 3D helpers (orthographic camera on canvas 2D) ---------- */
+  function P(cam,x,y,z){ const cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw); const X1=x*cy - z*sy, Z1=x*sy + z*cy;
+    const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch); const up=y*cp - Z1*sp, depth=Z1*cp + y*sp; return {x:cam.cx+X1*cam.scale, y:cam.cy-up*cam.scale, d:depth}; }
+  function fit(o){ const r=o.box.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); o.cv.width=Math.round(r.width*d); o.cv.height=Math.round(r.height*d); o.ctx=o.cv.getContext('2d'); o.ctx.setTransform(d,0,0,d,0,0); o.w=r.width; o.h=r.height; }
+  function fitCam(o, pts, pad){ const c=o.cam; c.scale=1; c.cx=0; c.cy=0; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    pts.forEach(q=>{ const p=P(c,q[0],q[1],q[2]); x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); });
+    c.scale=Math.min((o.w-2*pad)/(x1-x0), (o.h-2*pad)/(y1-y0)); c.cx=o.w/2-(x0+x1)/2*c.scale; c.cy=o.h/2-(y0+y1)/2*c.scale; }
+  const cube = (xs,ys,zs) => { const out=[]; xs.forEach(x=>ys.forEach(y=>zs.forEach(z=>out.push([x,y,z])))); return out; };
+  function orbit(o, redraw, onClick, pmin, pmax){ let drag=null;
+    o.box.addEventListener('pointerdown', e => { drag={x:e.clientX, y:e.clientY, moved:0}; o.box.setPointerCapture(e.pointerId); });
+    o.box.addEventListener('pointermove', e => { if (!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.moved+=Math.abs(dx)+Math.abs(dy); drag.x=e.clientX; drag.y=e.clientY;
+      if (drag.moved>4){ o.cam.yaw+=dx*0.008; o.cam.pitch=clamp(o.cam.pitch+dy*0.006,pmin,pmax); redraw(); } });
+    o.box.addEventListener('pointerup', e => { if (drag && drag.moved<=4 && onClick){ const r=o.box.getBoundingClientRect(); onClick(e.clientX-r.left, e.clientY-r.top); } drag=null; });
+    o.box.addEventListener('pointercancel', () => { drag=null; }); }
+  function arrow3(o, a, b, col, w){ const ctx=o.ctx, p=P(o.cam,...a), q=P(o.cam,...b); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke();
+    const ang=Math.atan2(q.y-p.y,q.x-p.x), L=8+w*1.5; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x-L*Math.cos(ang-0.42),q.y-L*Math.sin(ang-0.42)); ctx.lineTo(q.x-L*Math.cos(ang+0.42),q.y-L*Math.sin(ang+0.42)); ctx.closePath(); ctx.fill(); return q; }
+  function axes3(o, names, len){ const ctx=o.ctx, m=css('--muted'), g=css('--grid');
+    ctx.strokeStyle=g; ctx.lineWidth=1; for (let t=2;t<=len;t+=2){ ctx.beginPath(); [[t,0,0],[t,0,len]].forEach((v,i)=>{ const p=P(o.cam,...v); i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); }); ctx.stroke(); ctx.beginPath(); [[0,0,t],[len,0,t]].forEach((v,i)=>{ const p=P(o.cam,...v); i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); }); ctx.stroke(); }
+    ctx.font='600 11px "JetBrains Mono", monospace'; ctx.textBaseline='middle';
+    [[len+0.6,0,0,names[0]],[0,len+0.6,0,names[1]],[0,0,len+0.6,names[2]]].forEach(([x,y,z,n])=>{ arrow3(o,[0,0,0],[x,y,z],m,1.2); const p=P(o.cam,x*1.06,y*1.06,z*1.06); ctx.fillStyle=m; ctx.textAlign=p.x<o.w/2?'right':'left'; ctx.fillText(n,p.x+(p.x<o.w/2?-6:6),p.y); }); }
+  /* our convention: vector [a, b, c] → x = a (slot 1), y up = b (nature), z = c (finance) */
+
+  /* ---------- Part 3: building X ---------- */
+  let xStage=2, xSel=2;
+  function xRender(){ const t=$('#xTable'); let h='<tr><th>Word</th><th>Embedding</th><th>+ Position</th><th>= X</th></tr>';
+    WORDS.forEach((w,i)=>{ const e=EMB[w], p=POS[i], x=X[i]; h+=`<tr class="${i===xSel?'sel':''}" data-i="${i}" style="cursor:pointer"><td>${w}</td><td>[${e.map(v=>v.toFixed(1)).join(', ')}]</td><td class="${xStage<1?'dim':''}">${xStage>=1?'['+p.map(v=>v.toFixed(1)).join(', ')+']':'·'}</td><td class="${xStage<2?'dim':''}">${xStage>=2?'['+x.map(v=>v.toFixed(1)).join(', ')+']':'·'}</td></tr>`; });
+    t.innerHTML=h; t.querySelectorAll('tr[data-i]').forEach(r=>r.addEventListener('click',()=>{ xSel=+r.dataset.i; xRender(); xDraw(); }));
+    const w=WORDS[xSel], e=EMB[w], p=POS[xSel], x=X[xSel];
+    $('#xArith').innerHTML = xStage===0 ? `Lookup "${w}" in the vocabulary table → <b>[${e.map(v=>v.toFixed(1)).join(', ')}]</b>   (the same for "${w}" in every sentence)`
+      : xStage===1 ? `Position ${xSel+1} stamp → [${p.map(v=>v.toFixed(1)).join(', ')}]   (the same for any word in slot ${xSel+1})`
+      : `X<sub>${w}</sub> = [${e.map(v=>v.toFixed(1)).join(', ')}] + [${p.map(v=>v.toFixed(1)).join(', ')}] = <b>[${x.map(v=>v.toFixed(1)).join(', ')}]</b>`;
+    $('#xPick').textContent=`${w} = [${x.map(v=>v.toFixed(1)).join(', ')}]`; }
+  segBind('#xStep', v=>{ xStage=+v; xRender(); }); xRender();
+  const XB = {box:$('#xBox'), cv:$('#cvX'), cam:{yaw:-0.75, pitch:0.42, scale:10, cx:0, cy:0}};
+  const colOf = i => i===2 ? css('--violet') : (i===1||i===4) ? css('--aqua') : css('--muted');
+  function xSize(){ fit(XB); fitCam(XB, cube([0,10.5],[0,10.5],[0,10.5]), 30); xDraw(); }
+  function xDraw(){ if (!XB.w) return; const ctx=XB.ctx; ctx.clearRect(0,0,XB.w,XB.h); axes3(XB,['PART OF SPEECH','NATURE','FINANCE'],10);
+    const order=WORDS.map((_,i)=>i).sort((a,b)=>P(XB.cam,X[a][0]/10,X[a][1]/10,X[a][2]/10).d-P(XB.cam,X[b][0]/10,X[b][1]/10,X[b][2]/10).d);
+    XB.tips=[]; order.forEach(i=>{ const v=X[i], q=arrow3(XB,[0,0,0],[v[0]/10,v[1]/10,v[2]/10],colOf(i),i===xSel?4:2.5); XB.tips[i]=q;
+      ctx.font=(i===xSel?'800 15px':'700 13px')+' "Bricolage Grotesque", sans-serif'; ctx.fillStyle=colOf(i); ctx.textAlign='left'; ctx.fillText(WORDS[i],q.x+8,q.y-8); }); }
+  orbit(XB, xDraw, (px,py)=>{ let b=-1, bd=24; (XB.tips||[]).forEach((q,i)=>{ const d=Math.hypot(q.x-px,q.y-py); if (d<bd){ bd=d; b=i; } }); if (b>=0){ xSel=b; xRender(); xDraw(); } }, 0.05, 1.45);
+  new ResizeObserver(xSize).observe(XB.box);
+
+  /* ---------- Part 4: X × W ---------- */
+  let mxWord=2, mxM='K', mxCol=0;
+  function mxRender(){ const x=X[mxWord], M=W[mxM], out=mul(x,M), w=WORDS[mxWord];
+    const cell=(v,cls)=>`<span class="${cls||''}">${typeof v==='number'?(Math.abs(v)<1?v.toFixed(3).replace(/0+$/,'').replace(/\.$/,'.0'):v.toFixed(1)):v}</span>`;
+    const xs=`<div><div class="mx" style="grid-template-columns:repeat(3,auto)">${x.map(v=>cell(v,'hl')).join('')}</div><div class="mxcap">X<sub>${w}</sub> (1 × 3)</div></div>`;
+    const ms=`<div><div class="mx" style="grid-template-columns:repeat(2,auto)">${M.map(r=>r.map((v,j)=>cell(v,j===mxCol?'hl':'')).join('')).join('')}</div><div class="mxcap">W<sub>${mxM}</sub> (3 × 2)</div></div>`;
+    const os=`<div><div class="mx" style="grid-template-columns:repeat(2,auto)">${out.map((v,j)=>`<span class="click ${j===mxCol?'hl':''}" data-j="${j}" title="${OUTN[mxM][j]}">${f2(v)}</span>`).join('')}</div><div class="mxcap">${mxM}<sub>${w}</sub> (1 × 2)</div></div>`;
+    $('#mxRow').innerHTML = xs+'<span class="op">×</span>'+ms+'<span class="op">=</span>'+os;
+    $('#mxRow').querySelectorAll('[data-j]').forEach(s=>s.addEventListener('click',()=>{ mxCol=+s.dataset.j; mxRender(); }));
+    const terms=x.map((xi,i)=>`(${xi.toFixed(1)} × ${M[i][mxCol]})`).join(' + ');
+    $('#mxArith').innerHTML=`${OUTN[mxM][mxCol][0].toUpperCase()+OUTN[mxM][mxCol].slice(1)} of "${w}":  ${terms} = <b>${f2(out[mxCol])}</b>\n${mxM}<sub>${w}</sub> = <b>[${out.map(f2).join(', ')}]</b>   ·   click the other output to see its sum`;
+    let h='<tr><th>Word</th><th>Query Q</th><th>Key K</th><th>Value V</th></tr>';
+    WORDS.forEach((ww,i)=>{ h+=`<tr class="${i===mxWord?'sel':''}"><td>${ww}</td><td>[${QV[i].map(f2).join(', ')}]</td><td>[${KV[i].map(f2).join(', ')}]</td><td>[${VV[i].map(f2).join(', ')}]</td></tr>`; });
+    $('#qkvTable').innerHTML=h; }
+  chips($('#mxWords'), ()=>mxWord, i=>{ mxWord=i; mxRender(); });
+  segBind('#mxSeg', v=>{ mxM=v; mxRender(); }); mxRender();
+
+  /* ---------- Part 5: attention, step by step ---------- */
+  const AT = {q:2, causal:false, stage:0};
+  const TXT = [
+    q=>`<b>Score.</b> Dot the query of "${WORDS[q]}" with every key: multiply the matching slots and add. A big score means "this word advertises what I'm looking for".`,
+    q=>`<b>Scale.</b> Divide every score by √d<sub>k</sub> = √2 ≈ 1.414, where d<sub>k</sub> = 2 is the length of each key. This keeps softmax from getting too sharp in big models.`,
+    q=>`<b>Softmax.</b> Exponentiate each scaled score and divide by the total. The scores become attention weights that add up to 100%.`,
+    q=>`<b>Blend.</b> Multiply each word's Value by its weight and add them up. That sum is the new, context-aware vector for "${WORDS[q]}".` ];
+  function atRender(){ const a=attend(AT.q,AT.causal), q=AT.q, st=AT.stage, Qq=QV[q];
+    let h=`<tr><th>Key word</th><th>Key K</th><th>Q · K</th><th>Score</th><th>÷ √2</th><th>Weight</th><th>Value V</th><th>Weight × V</th></tr>`;
+    WORDS.forEach((w,j)=>{ const vis=a.vis[j], K=KV[j];
+      if (!vis){ h+=`<tr><td class="dim">${w}</td><td class="masked" colspan="7" style="text-align:center">hidden by the causal mask: comes after "${WORDS[q]}"</td></tr>`; return; }
+      const terms=`(${f2(Qq[0])}×${f2(K[0])}) + (${f2(Qq[1])}×${f2(K[1])})`;
+      h+=`<tr class="${j===q?'sel':''}"><td>${w}</td><td>[${K.map(f2).join(', ')}]</td><td style="font-size:.75rem; color:var(--muted)">${terms}</td><td>${f2(a.raw[j])}</td>`+
+        `<td class="${st<1?'dim':''}">${st>=1?f2(a.sc[j]):'·'}</td><td class="${st<2?'dim':''}">${st>=2?pc(a.w[j]):'·'}</td>`+
+        `<td class="${st<3?'dim':''}">${st>=3?'['+VV[j].map(f2).join(', ')+']':'·'}</td><td class="${st<3?'dim':''}">${st>=3?'['+VV[j].map(v=>f2(v*a.w[j])).join(', ')+']':'·'}</td></tr>`; });
+    if (st>=3) h+=`<tr><td colspan="7" style="text-align:right; font-family:'JetBrains Mono'; font-size:.8rem; color:var(--muted)">sum = new vector for "${WORDS[q]}"</td><td><b>[${a.out.map(f2).join(', ')}]</b></td></tr>`;
+    $('#atTable').innerHTML=h; $('#atText').innerHTML=TXT[st](q);
+    $('#atQ').textContent=`Q_${WORDS[q]} = [${Qq.map(f2).join(', ')}]`;
+    $$('#atSteps button').forEach(b=>{ if (+b.dataset.s===st) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
+    $('#atPrev').disabled=st===0; $('#atNext').disabled=st===3;
+    $('#splitK').textContent=`"${WORDS[q]}" before attention: its own value`; setSplit($('#splitBefore'), VV[q]); setSplit($('#splitAfter'), st>=3 ? a.out : VV[q]);
+    vPlot(a); aGrid(); }
+  function vPlot(a){ const sv=$('#vPlot'); sv.innerHTML=''; const X0=56, X1=500, Y0=20, Y1=290, xm=20, ym=12;
+    const sx=v=>X0+v/xm*(X1-X0), sy=v=>Y1-v/ym*(Y1-Y0);
+    for (let v=0; v<=xm; v+=5){ el('line',{x1:sx(v),x2:sx(v),y1:Y0,y2:Y1,stroke:'var(--grid)'},sv); const t=el('text',{x:sx(v),y:Y1+18,class:'small','text-anchor':'middle'},sv); t.textContent=v; }
+    for (let v=0; v<=ym; v+=4){ el('line',{x1:X0,x2:X1,y1:sy(v),y2:sy(v),stroke:'var(--grid)'},sv); const t=el('text',{x:X0-8,y:sy(v)+4,class:'small','text-anchor':'end'},sv); t.textContent=v; }
+    el('line',{x1:sx(0),y1:sy(0),x2:sx(xm),y2:sy(xm*0),stroke:'var(--line)'},sv);
+    const st=AT.stage, out=a.out, vio=css('--violet');
+    if (st>=3) WORDS.forEach((w,j)=>{ if (!a.vis[j] || a.w[j]<0.005) return; el('line',{x1:sx(VV[j][0]),y1:sy(VV[j][1]),x2:sx(out[0]),y2:sy(out[1]),stroke:vio,'stroke-width':(1+9*a.w[j]).toFixed(1),'stroke-opacity':0.35,'stroke-linecap':'round'},sv); });
+    WORDS.forEach((w,j)=>{ const x=sx(VV[j][0]), y=sy(VV[j][1]), on=a.vis[j], self=j===AT.q;
+      el('circle',{cx:x,cy:y,r:self?8:6,fill:self?'var(--surface)':(on?'var(--ink)':'var(--line)'),stroke:self?vio:'none','stroke-width':3},sv);
+      const OFF=[[10,17,'start'],[8,-12,'start'],[12,-10,'start'],[12,-8,'start'],[-12,-12,'end']][j]; const t=el('text',{x:x+OFF[0],y:y+OFF[1],class:'lab','text-anchor':OFF[2]},sv); t.textContent=w; t.style.fill=on?'var(--ink)':'var(--muted)'; t.style.fontSize='13px'; });
+    if (st>=3){ el('circle',{cx:sx(out[0]),cy:sy(out[1]),r:10,fill:vio},sv); const t=el('text',{x:sx(out[0])-12,y:sy(out[1])-16,class:'lab','text-anchor':'end'},sv); t.textContent=`new "${WORDS[AT.q]}"`; t.style.fill=vio; }
+    const xl=el('text',{x:X1,y:Y1+18+16,class:'small','text-anchor':'end'},sv); xl.textContent='nature payload →'; const yl=el('text',{x:X0+6,y:Y0+4,class:'small'},sv); yl.textContent='↑ finance payload'; }
+  function aGrid(){ const g=$('#aGrid'); let h='<span></span>'+WORDS.map(w=>`<span class="h">${w}</span>`).join('');
+    WORDS.forEach((w,i)=>{ const a=attend(i,AT.causal); h+=`<span class="r ${i===AT.q?'on':''}" data-q="${i}">${w}</span>`;
+      WORDS.forEach((_,j)=>{ if (!a.vis[j]){ h+=`<span class="c mask"></span>`; return; } const v=a.w[j]; h+=`<span class="c ${i===AT.q?'on':''}" data-q="${i}" style="background:${rgba(css('--violet'),Math.min(0.9,v*1.6))}; color:${v>0.35?'#fff':'var(--ink)'}">${Math.round(100*v)}%</span>`; }); });
+    g.innerHTML=h; g.querySelectorAll('[data-q]').forEach(e=>e.addEventListener('click',()=>{ AT.q=+e.dataset.q; chips($('#atWords'),()=>AT.q,i=>{ AT.q=i; atRender(); }); atRender(); })); }
+  chips($('#atWords'), ()=>AT.q, i=>{ AT.q=i; atRender(); });
+  segBind('#maskSeg', v=>{ AT.causal=v==='1'; atRender(); });
+  $$('#atSteps button').forEach(b=>b.addEventListener('click',()=>{ AT.stage=+b.dataset.s; atRender(); }));
+  $('#atPrev').addEventListener('click',()=>{ AT.stage=Math.max(0,AT.stage-1); atRender(); });
+  $('#atNext').addEventListener('click',()=>{ AT.stage=Math.min(3,AT.stage+1); atRender(); });
+  atRender();
+
+  /* ---------- Part 6: the next word ---------- */
+  const VOCAB = [{w:'after',v:[8,3,0]},{w:'and',v:[9,1,1]},{w:'vault',v:[1,0,9.5]}];
+  const SCALE = 100;
+  let FV=[10,90,0], grown=[], smpR=(()=>{ let a=2024; return ()=>{ a=(a*1664525+1013904223)>>>0; return a/4294967296; }; })();
+  function vocCalc(){ const s=VOCAB.map(o=>dot(FV,o.v)), l=s.map(v=>v/SCALE), m=Math.max(...l), e=l.map(v=>Math.exp(v-m)), t=e.reduce((a,b)=>a+b,0); return {s,l,p:e.map(v=>v/t)}; }
+  function vocRender(){ const c=vocCalc(); let h='<tr><th>Word</th><th>Vector</th><th>Dot product</th><th>Score</th><th>÷ 100</th></tr>';
+    VOCAB.forEach((o,i)=>{ h+=`<tr><td>${o.w}</td><td>[${o.v.join(', ')}]</td><td style="font-size:.75rem; color:var(--muted)">(${FV[0]}×${o.v[0]}) + (${FV[1]}×${o.v[1]}) + (${FV[2]}×${o.v[2]})</td><td>${c.s[i].toFixed(1)}</td><td>${c.l[i].toFixed(2)}</td></tr>`; });
+    $('#vocTable').innerHTML=h;
+    const order=VOCAB.map((_,i)=>i).sort((a,b)=>c.p[b]-c.p[a]);
+    $('#vocBars').innerHTML=order.map((i,r)=>`<div class="vrow ${r===0?'top':''}"><span class="w">${VOCAB[i].w}</span><span class="track"><i style="width:${(100*c.p[i]).toFixed(1)}%"></i></span><span class="p">${(100*c.p[i]).toFixed(1)}%</span></div>`).join('');
+    ['f0','f1','f2'].forEach((id,k)=>{ $('#'+id).value=FV[k]; $('#'+id+'v').textContent=FV[k]; });
+    vDraw(); growRender(); }
+  ['f0','f1','f2'].forEach((id,k)=>$('#'+id).addEventListener('input',e=>{ FV[k]=+e.target.value; vocRender(); }));
+  $('#fReset').addEventListener('click',()=>{ FV=[10,90,0]; vocRender(); });
+  function growRender(){ const g=$('#grow'); g.innerHTML=WORDS.map((w,i)=>`<span class="chip" style="cursor:default"><span class="pos">${i+1}</span>${w}</span>`).join('')+grown.map((w,i)=>`<span class="chip" style="cursor:default; border-color:var(--violet); color:var(--violet)"><span class="pos">${6+i}</span>${w}</span>`).join('')+`<span class="chip new"><span class="pos">${6+grown.length}</span>?</span>`;
+    $('#growTxt').textContent = grown.length ? `Word ${5+grown.length} is appended and the whole stack runs again, now with ${5+grown.length} words, to predict word ${6+grown.length}. (This toy has only the three candidate words, so it keeps choosing among them.)` : 'Pick a word for slot 6.'; }
+  $('#pickTop').addEventListener('click',()=>{ const c=vocCalc(); let b=0; c.p.forEach((v,i)=>{ if (v>c.p[b]) b=i; }); if (grown.length<6) grown.push(VOCAB[b].w); growRender(); });
+  $('#pickSample').addEventListener('click',()=>{ const c=vocCalc(); let r=smpR(), i=0; while (i<c.p.length-1 && r>c.p[i]){ r-=c.p[i]; i++; } if (grown.length<6) grown.push(VOCAB[i].w); growRender(); });
+  $('#pickReset').addEventListener('click',()=>{ grown=[]; growRender(); });
+  const VB = {box:$('#vocBox'), cv:$('#cvVoc'), cam:{yaw:-0.75, pitch:0.42, scale:10, cx:0, cy:0}};
+  function vSize(){ fit(VB); fitCam(VB, cube([0,10.5],[0,10.5],[0,10.5]), 30); vDraw(); }
+  function vDraw(){ if (!VB.w) return; const ctx=VB.ctx, c=vocCalc(); ctx.clearRect(0,0,VB.w,VB.h); axes3(VB,['GRAMMAR','NATURE','FINANCE'],10);
+    let top=0; c.p.forEach((v,i)=>{ if (v>c.p[top]) top=i; });
+    VOCAB.forEach((o,i)=>{ const q=arrow3(VB,[0,0,0],[o.v[0],o.v[1],o.v[2]],i===top?css('--ink'):css('--muted'),i===top?3:2); ctx.font='700 13px "Bricolage Grotesque", sans-serif'; ctx.fillStyle=i===top?css('--ink'):css('--muted'); ctx.textAlign='left'; ctx.fillText(`${o.w} ${(100*c.p[i]).toFixed(0)}%`,q.x+8,q.y+4); });
+    const q=arrow3(VB,[0,0,0],[FV[0]/10,FV[1]/10,FV[2]/10],css('--violet'),4); ctx.font='800 14px "Bricolage Grotesque", sans-serif'; ctx.fillStyle=css('--violet'); ctx.fillText('final vector',q.x+8,q.y-8); }
+  orbit(VB, vDraw, null, 0.05, 1.45);
+  new ResizeObserver(vSize).observe(VB.box);
+  vocRender();
+
+  document.body.dataset.ready = `bank_full=${attend(2,false).w.map(v=>v.toFixed(3)).join(',')} nature=${share(attend(2,false).out).toFixed(3)} causal_nature=${share(attend(2,true).out).toFixed(3)} next=${vocCalc().p.map(v=>v.toFixed(4)).join(',')}`;
+})();
+</script>
+</body>
+</html>

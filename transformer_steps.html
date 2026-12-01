@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Text to Next Token</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FAFAF7; --surface:#FFFFFF; --ink:#15171C; --ink-2:#4B4F57; --muted:#80848C;
+    --line:#D9DAD3; --grid:#ECECE5; --shade:#F1F1EB;
+    --violet:#4a3aa7; --orange:#eb6834; --aqua:#1baf7a;
+    --violet-soft:#ECE9F7; --orange-soft:#FDEBE3; --aqua-soft:#E0F5EC;
+    --accent:var(--violet); --accent-ink:#FFFFFF;
+    --myth:#B8322B; --fact:#157A55;
+    --shadow:0 1px 2px rgba(21,23,28,.06), 0 8px 24px rgba(21,23,28,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+      --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+      --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+      --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+      --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+    --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+    --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+    --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+    --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible","Helvetica Neue",Arial,sans-serif; font-size:18px; line-height:1.55; padding-inline:clamp(16px,4vw,40px); padding-block:0 96px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; line-height:1.05; text-wrap:balance; margin:0; letter-spacing:-.01em}
+  h1{font-size:clamp(2.6rem,7vw,5.2rem); font-weight:800; font-variation-settings:"opsz" 96}
+  h2{font-size:clamp(1.8rem,3.6vw,2.8rem); font-weight:700; font-variation-settings:"opsz" 72}
+  h3{font-size:1.15rem; font-weight:600}
+  p{margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:"JetBrains Mono",monospace; font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .lede{font-size:clamp(1.15rem,2vw,1.4rem); color:var(--ink-2); max-width:34em; text-wrap:pretty}
+  .prose{max-width:38em; color:var(--ink-2); text-wrap:pretty}
+  .prose strong,.lede strong{color:var(--ink); font-weight:700}
+
+  .bar{position:sticky; top:0; z-index:20; margin-inline:calc(-1 * clamp(16px,4vw,40px)); padding:10px clamp(16px,4vw,40px); background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .bar .brand{font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:1rem; white-space:nowrap}
+  .bar nav{display:flex; gap:4px; flex-wrap:wrap; flex:1}
+  .bar nav a{font-size:.78rem; color:var(--ink-2); text-decoration:none; padding:5px 9px; border-radius:999px; border:1px solid transparent}
+  .bar nav a:hover,.bar nav a:focus-visible{border-color:var(--line); color:var(--ink); outline:none}
+  .bar nav a.on{background:var(--ink); color:var(--bg)}
+  .toggle{font:inherit; font-size:.8rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:6px 12px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:8px}
+  .toggle .dot{width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  .toggle[aria-pressed="true"] .dot{background:var(--accent)}
+  .toggle:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .wrap{max-width:1180px; margin-inline:auto}
+  section.part{padding-block:72px 40px; border-top:1px solid var(--line); scroll-margin-top:64px}
+  .head{display:grid; gap:14px; margin-bottom:32px}
+  .grid-2{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:24px; align-items:start}
+  .grid-2>*{min-width:0}
+  @media (max-width:860px){.grid-2{grid-template-columns:1fr !important} .grid-2>div{border-right:0 !important}}
+  .stack{display:grid; gap:16px; min-width:0}
+  .hero{padding-block:72px 56px; display:grid; gap:24px}
+  .hero .fact{display:flex; gap:12px; align-items:flex-start; max-width:40em; color:var(--ink-2); font-size:.95rem; padding:14px 16px; border-left:3px solid var(--accent); background:var(--shade)}
+  .hero .fact b{color:var(--ink)}
+  .kbd{font-family:"JetBrains Mono",monospace; font-size:.72rem; border:1px solid var(--line); border-bottom-width:2px; padding:1px 6px; border-radius:4px; color:var(--ink-2); background:var(--surface)}
+
+  .fig{background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; min-width:0}
+  .fig-head{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+  .fig-head h3{font-size:.95rem}
+  .fig-body{padding:12px}
+  .fig-foot{padding:10px 16px 12px; border-top:1px solid var(--line); font-size:.82rem; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:.82rem; color:var(--ink-2)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:12px; height:12px; border-radius:2px; display:inline-block}
+  .legend i.ln{height:4px; border-radius:2px; width:18px}
+  .sw-violet{background:transparent; border:2px solid var(--violet)}
+  .btnrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .btn{font:inherit; font-size:.85rem; font-weight:700; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:7px 14px; border-radius:8px; cursor:pointer}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn:hover{border-color:var(--ink-2)} .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45; cursor:default}
+  .ctl{display:grid; gap:6px; padding:10px 16px 14px; border-top:1px solid var(--line)}
+  .ctl .row{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+  .ctl .lab{font-family:"JetBrains Mono",monospace; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface)}
+  .seg button{font:inherit; font-size:.8rem; font-weight:700; border:0; border-left:1px solid var(--line); background:transparent; color:var(--ink-2); padding:6px 11px; cursor:pointer; white-space:nowrap}
+  .seg button:first-child{border-left:0}
+  .seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+  .seg button:disabled{opacity:.45; cursor:default}
+  svg text{font-family:"Atkinson Hyperlegible",Arial,sans-serif}
+  svg .small{font-size:12px; fill:var(--ink-2)}
+  svg .lab{font-size:14px; font-weight:700; fill:var(--ink)}
+  svg .mono{font-family:"JetBrains Mono",monospace}
+
+  /* 3d boxes */
+  .c3{position:relative; width:100%; aspect-ratio:16/10; min-height:300px; cursor:grab; touch-action:none; background:var(--surface)}
+  .c3:active{cursor:grabbing}
+  .c3 canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  .c3 .hint{position:absolute; left:12px; bottom:10px; font-size:.75rem; color:var(--muted); pointer-events:none}
+  .reads{display:grid; gap:0}
+  .read{display:grid; gap:2px; padding:14px 18px; border-top:1px solid var(--line)}
+  .read:first-child{border-top:0}
+  .read .k{font-size:.8rem; color:var(--muted)}
+  .read .v{font-family:"JetBrains Mono",monospace; font-size:1.5rem; font-weight:600; color:var(--ink)}
+  .read .v small{font-size:.85rem; color:var(--muted); font-weight:400; margin-left:8px}
+  .read .t{font-size:.95rem; color:var(--ink-2)}
+  .dsum{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--line)}
+  .dsum .read{border-top:0; border-left:1px solid var(--line)} .dsum .read:first-child{border-left:0}
+  .dsum .read .v{font-size:1.25rem}
+  @media (max-width:760px){.dsum{grid-template-columns:1fr 1fr !important} .dsum .read{border-top:1px solid var(--line)}}
+
+  /* the stepper (same pattern as How a Network Learns, Part 5) */
+  .groups{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-bottom:1px solid var(--line); font-family:"JetBrains Mono",monospace; font-size:.66rem; letter-spacing:.12em; text-transform:uppercase}
+  .groups span{padding:7px 14px; color:var(--ink-2); border-left:1px solid var(--line)}
+  .groups span:first-child{border-left:0}
+  .groups .g1{grid-column:span 2; background:var(--aqua-soft)} .groups .g2{grid-column:span 3; background:var(--violet-soft)} .groups .g3{grid-column:span 2; background:var(--orange-soft)}
+  .steps{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+  .steps button{font:inherit; text-align:left; background:transparent; border:0; border-left:1px solid var(--line); padding:10px 12px; cursor:pointer; color:var(--muted); display:grid; gap:2px; align-content:start}
+  .steps button:first-child{border-left:0}
+  .steps button b{font-family:"Bricolage Grotesque",sans-serif; font-size:.95rem; color:inherit; line-height:1.15}
+  .steps button span{font-size:.74rem; line-height:1.3}
+  .steps button.done{color:var(--ink-2)}
+  .steps button[aria-current="step"]{color:var(--ink); background:var(--violet-soft); box-shadow:inset 0 -3px 0 var(--violet)}
+  @media (max-width:900px){.groups{display:none} .steps{grid-template-columns:repeat(4,minmax(0,1fr))} .steps button{border-top:1px solid var(--line)}}
+  @media (max-width:560px){.steps{grid-template-columns:1fr 1fr}}
+  .dgwrap{overflow-x:auto; padding:10px 8px 6px}
+  #dg{display:block; width:100%; min-width:600px; height:auto}
+  #dg .hit{cursor:pointer}
+  #dg path.flow{stroke-dasharray:7 5; animation:flow .9s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-24}}
+  .sent{padding:12px 16px; border-bottom:1px solid var(--line); display:grid; gap:6px}
+  .sent .words{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+  .chip{font:inherit; font-size:.92rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:4px 10px; border-radius:8px; cursor:pointer; display:inline-flex; gap:7px; align-items:baseline}
+  .chip .id{font-family:"JetBrains Mono",monospace; font-size:.68rem; color:var(--muted)}
+  .chip[aria-pressed="true"]{border-color:var(--violet); box-shadow:inset 0 0 0 1px var(--violet); background:var(--violet-soft)}
+  .chip.new{border-style:dashed; border-color:var(--orange)}
+  .panel{padding:4px 0 10px}
+  .ph{padding:10px 16px 4px; font-family:"JetBrains Mono",monospace; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .tb{width:100%; border-collapse:collapse; font-family:"JetBrains Mono",monospace; font-size:.76rem; font-variant-numeric:tabular-nums}
+  .tb th{font-weight:400; color:var(--muted); text-align:right; padding:4px 6px; font-size:.66rem; vertical-align:bottom}
+  .tb td{text-align:right; padding:4px 6px; border-top:1px solid var(--line); white-space:nowrap}
+  .tb td:first-child,.tb th:first-child{text-align:left; padding-left:16px}
+  .tb td:last-child,.tb th:last-child{padding-right:16px}
+  .tb tr.sel td{background:var(--violet-soft)}
+  .tb tr.tot td{font-weight:600; color:var(--ink)}
+  .tb .pos{color:var(--fact)} .tb .neg{color:var(--myth)} .tb .dim{color:var(--muted)}
+  .dn{display:inline-flex; align-items:center; gap:6px}
+  .dn i{width:9px; height:9px; border-radius:2px; display:inline-block}
+  .eq{padding:8px 16px; font-family:"JetBrains Mono",monospace; font-size:.8rem; color:var(--ink-2); line-height:1.6}
+  .eq b{color:var(--ink)}
+  .rank{display:grid; gap:3px; padding:4px 16px}
+  .rk{display:grid; grid-template-columns:4.6em minmax(0,1fr) 3.6em; gap:8px; align-items:center; padding:2px 6px; border-radius:6px; font-size:.9rem}
+  .rk .w{font-weight:700; color:var(--ink-2)}
+  .rk .track{height:12px; background:var(--shade); border-radius:3px; overflow:hidden}
+  .rk .track i{display:block; height:100%; background:var(--muted)}
+  .rk.top{background:var(--shade)} .rk.top .track i{background:var(--ink)} .rk.top .w{color:var(--ink)}
+  .rk .p{font-family:"JetBrains Mono",monospace; font-size:.8rem; text-align:right}
+  .big{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:2rem; line-height:1}
+  .vocab{display:flex; flex-wrap:wrap; gap:5px; padding:6px 16px 10px}
+  .vocab span{font-size:.82rem; border:1px solid var(--line); border-radius:6px; padding:2px 7px; color:var(--muted)}
+  .vocab span b{font-family:"JetBrains Mono",monospace; font-weight:400; font-size:.68rem; margin-right:5px}
+  .vocab span.on{color:var(--ink); border-color:var(--ink-2); background:var(--shade)}
+  .stagetxt{padding:12px 16px; font-size:.95rem; color:var(--ink-2); border-top:1px solid var(--line); min-height:4.5em}
+  .stagetxt b{color:var(--ink)}
+  .lp{width:100%; display:block}
+
+  .mr{display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface)}
+  .mr>div{padding:18px 20px}
+  .mr>div+div{border-left:1px solid var(--line)}
+  .mr .tag{font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .mr .myth .tag{color:var(--myth)} .mr .fact .tag{color:var(--fact)}
+  .mr p{color:var(--ink-2); font-size:1rem} .mr p strong{color:var(--ink)}
+  @media (max-width:640px){.mr{grid-template-columns:1fr} .mr>div+div{border-left:0; border-top:1px solid var(--line)}}
+  .notes{display:none; margin-top:28px; border:1px dashed var(--accent); border-radius:12px; padding:16px 20px; background:var(--violet-soft); color:var(--ink); font-size:.95rem}
+  .notes .nh{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .notes .nh b{font-family:"Bricolage Grotesque",sans-serif}
+  .notes .nh span{font-family:"JetBrains Mono",monospace; font-size:.75rem; color:var(--ink-2)}
+  .notes ul{margin:0; padding-left:20px; display:grid; gap:4px}
+  body.show-notes .notes{display:block}
+  .closing{padding-block:80px 40px; border-top:1px solid var(--line)}
+  .closing .bigline{font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(1.7rem,4vw,3rem); font-weight:700; line-height:1.15; max-width:22em; text-wrap:balance}
+  .closing .bigline em{font-style:normal; color:var(--violet)}
+  footer{margin-top:40px; font-size:.82rem; color:var(--muted); max-width:60em; display:grid; gap:6px}
+  .strip{display:block; width:100%; image-rendering:pixelated; background:#808080; border-radius:4px}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} #dg path.flow{animation:none} }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="brand">From Text to Next Token</div>
+  <nav aria-label="Sections">
+    <a href="#s1">1 · The whole trip</a>
+    <a href="#s2">2 · Bank near river ≠ bank near savings</a>
+    <a href="#s3">3 · × N, and scaling up</a>
+  </nav>
+  <button class="toggle" id="notesBtn" aria-pressed="false"><span class="dot"></span>Presenter notes</button>
+</div>
+
+<div class="wrap">
+
+<header class="hero" id="top">
+  <div class="eyebrow">How a transformer works · one forward pass, stepped through by hand</div>
+  <h1>From Text to Next Token</h1>
+  <p class="lede">An LLM is a function: <strong>text in, next-token odds out</strong>. Words become lists of numbers, transformer layers let each word <strong>borrow meaning from the words before it</strong>, and the last word's numbers are compared with every word the model knows to score what comes next. Then the chosen word is added and the whole thing runs again.</p>
+  <div class="fact"><span aria-hidden="true">🧮</span><p><b>Small enough to check by hand.</b> This page runs a complete transformer with 4 numbers per word, one layer and a 10-word vocabulary. Every number you see is computed live from the weights listed in the footer. To keep it simple, <b>one word = one token</b>.</p></div>
+  <p class="prose" style="font-size:.9rem; color:var(--muted)">Three parts, about twenty minutes. Use <span class="kbd">→</span> and <span class="kbd">←</span> to move between parts.</p>
+  <div class="notes"><div class="nh"><b>Opening</b><span>≈ 1 min</span></div><ul>
+    <li>"How a Network Learns" showed where weights come from. This page shows what a trained language model does with them, start to finish, on one sentence.</li>
+    <li>"Query, Key, Value" zoomed in on attention. Here attention is one step of seven.</li></ul></div>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="s1">
+  <div class="head">
+    <div class="eyebrow">Part 1 of 3</div>
+    <h2>The whole trip, one step at a time</h2>
+    <p class="lede">Follow <strong>"The river bank was"</strong> from text to a predicted next word. Step through the seven stages, and click any word to see its numbers at that stage.</p>
+  </div>
+  <div class="fig">
+    <div class="groups" aria-hidden="true"><span class="g1">1 · Text becomes numbers</span><span class="g2">2 · Transformer layer adds context (× N)</span><span class="g3">3 · Predict the next token</span></div>
+    <div class="steps" id="tfSteps" role="tablist">
+      <button data-s="0"><b>A · Text to tokens</b><span>words get ID numbers</span></button>
+      <button data-s="1"><b>B · Vectors + position</b><span>4 numbers per word</span></button>
+      <button data-s="2"><b>1 · Self-attention</b><span>borrow from earlier words</span></button>
+      <button data-s="3"><b>2 · Feed forward</b><span>each word on its own</span></button>
+      <button data-s="4"><b>3 · Normalize</b><span>keep the scale steady</span></button>
+      <button data-s="5"><b>C · Next-token odds</b><span>score every token</span></button>
+      <button data-s="6"><b>D · Pick and repeat</b><span>add it, run again</span></button>
+    </div>
+    <div class="grid-2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0">
+      <div style="border-right:1px solid var(--line)"><div class="dgwrap"><svg id="dg" viewBox="0 0 780 470" role="img" aria-label="Diagram of the forward pass: words, vectors, attention, feed forward, normalize, next-token odds"></svg></div></div>
+      <div>
+        <div class="sent"><div class="eyebrow">Inspecting <span id="inspW">bank</span> · click a word</div><div class="words" id="tfWords"></div></div>
+        <div class="panel" id="tfPanel"></div>
+      </div>
+    </div>
+    <div class="stagetxt" id="tfText"></div>
+    <div class="ctl"><div class="row">
+      <div class="btnrow"><button class="btn" id="tfPrev">Back</button><button class="btn primary" id="tfNext">Next step</button><button class="btn" id="tfAgain" disabled>Add it and run again</button><button class="btn" id="tfReset">Start over</button></div>
+      <div class="btnrow"><span class="lab">Second word</span><div class="seg" id="tfCtx"><button data-v="river" aria-pressed="true">river</button><button data-v="savings" aria-pressed="false">savings</button></div>
+        <span class="lab">Pick</span><div class="seg" id="tfPick"><button data-v="top" aria-pressed="true">Most likely</button><button data-v="roll" aria-pressed="false">Roll the dice</button></div></div>
+    </div></div>
+    <div class="fig-foot"><div class="legend"><span><i style="background:var(--aqua)"></i>nature</span><span><i style="background:var(--orange)"></i>money</span><span><i style="background:var(--violet)"></i>describe next</span><span><i style="background:var(--ink-2)"></i>end next</span><span><i class="ln" style="background:var(--violet)"></i>attention (thicker = more)</span><span><i class="sw-violet"></i>word you're inspecting</span></div><span>Illustrative toy model: 4 numbers per word, 1 layer.</span></div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"The model reads the whole sentence and looks the answer up."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>It does arithmetic on lists of numbers, then rolls weighted dice.</strong> There is no lookup of answers. The prediction comes from the last word's vector after the layers have mixed context into it: dot products with every word in the vocabulary, turned into percentages.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 9 min</span></div><ul>
+    <li>A and B: the model never sees letters. IDs pick rows from a table of vectors. Point at bank in step B: half nature, half money. On its own, ambiguous.</li>
+    <li>Step 1: click bank. Its question goes to every earlier word, river answers best, and bank pulls in river's nature. Lines only go downward: no peeking at later words.</li>
+    <li>Step 2: the feed-forward network works on one word at a time. Step 3: the vectors are rescaled. Those three steps are one layer, and real models repeat them dozens of times.</li>
+    <li>C and D: only the last word's vector predicts. Switch "river" to "savings" and watch the winner flip from muddy to closed. Then press "Add it and run again" and the model finishes the sentence with a full stop.</li></ul></div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="s2">
+  <div class="head">
+    <div class="eyebrow">Part 2 of 3</div>
+    <h2>Bank near river ≠ bank near savings</h2>
+    <p class="lede">The word <strong>bank</strong> starts with exactly the same numbers in both sentences. One layer later it is a different vector, because attention mixed in its neighbours. Here is every word's vector after every step, in 3D.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Every word, every step</h3><div class="seg" id="c3Ctx"><button data-v="river" aria-pressed="true">The river bank was</button><button data-v="savings" aria-pressed="false">The savings bank was</button></div></div>
+      <div class="c3" id="c3Box"><canvas id="c3Cv"></canvas><div class="hint">Drag to turn · click a bar</div></div>
+      <div class="fig-foot"><div class="legend"><span><i style="background:var(--aqua)"></i>nature</span><span><i style="background:var(--orange)"></i>money</span><span><i style="background:var(--violet)"></i>describe next</span><span><i style="background:var(--ink-2)"></i>end next</span></div><span>Bars below the floor are negative.</span></div>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><h3 id="c3Title">Where this number came from</h3></div>
+      <div class="reads">
+        <div class="read"><div class="k" id="c3K">bank · after normalize · nature</div><div class="v" id="c3V">0</div><div class="t" id="c3T"></div></div>
+      </div>
+      <div class="ph">Bank's topic mix, step by step</div>
+      <table class="tb" id="c3Mix"></table>
+      <div class="ph" style="padding-top:16px">What comes next</div>
+      <table class="tb" id="c3Next"></table>
+    </div>
+  </div>
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Each word has one fixed meaning stored inside the model."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>A word starts with one vector and leaves with a context-dependent one.</strong> The starting rows are identical for both sentences. Everything that differs afterwards came in through attention, from the word before it.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 5 min</span></div><ul>
+    <li>Rows of bars run front to back: starting vector, after attention, after feed forward, after normalize. Columns are the four words.</li>
+    <li>Click bank's front bars, then flip the sentence. The front row does not change at all. The back rows do.</li>
+    <li>The "What comes next" table: the only input difference is one word, and the prediction flips from muddy to closed.</li></ul></div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="s3">
+  <div class="head">
+    <div class="eyebrow">Part 3 of 3</div>
+    <h2>Repeat × N, and scale it up</h2>
+    <p class="lede">Our toy has one layer, 4 numbers per word and 10 words. A real model runs the <strong>same three steps</strong>, attention, feed forward and normalize, but stacks dozens of layers, uses thousands of numbers per word, and knows tens of thousands of tokens.</p>
+  </div>
+  <div class="fig">
+    <div class="fig-head"><h3>Same recipe, different size</h3><div class="seg" id="scSeg"><button data-v="0" aria-pressed="true">Our toy</button><button data-v="1" aria-pressed="false">GPT-2 small</button><button data-v="2" aria-pressed="false">Llama 3 8B</button><button data-v="3" aria-pressed="false">GPT-3</button></div></div>
+    <div class="dsum" id="scReads" style="border-top:0"></div>
+    <div class="grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0; border-top:1px solid var(--line)">
+      <div style="padding:14px 16px"><div class="eyebrow" style="margin-bottom:8px">One word's vector · <span id="scDim"></span> numbers</div><canvas class="strip" id="scVec"></canvas></div>
+      <div style="padding:14px 16px; border-left:1px solid var(--line)"><div class="eyebrow" style="margin-bottom:8px">Layers it passes through · <span id="scLay"></span></div><svg id="scStack" class="lp" viewBox="0 0 420 200"></svg></div>
+    </div>
+    <div class="fig-foot"><span>Vector cells: white = positive, black = negative, gray = 0. Real vectors shown with random values, for size only.</span><span>Sizes from the GPT-2, GPT-3 and Llama 3 papers.</span></div>
+  </div>
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"One word is one token."</strong> (We assumed it on this page, to keep the picture simple.)</p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Real tokenizers split text into pieces.</strong> Common words are one token, rare words become several (for example "un" + "believ" + "able"), and spaces and punctuation count too. In English, 100 tokens is roughly 75 words. Everything else on this page works the same with pieces instead of words.</p></div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 4 min</span></div><ul>
+    <li>Click through the four sizes. The recipe never changes; only the numbers get bigger.</li>
+    <li>"Our toy" has under 200 weights. GPT-3 has 175 billion. Where we named the 4 numbers (nature, money…), a real model's numbers have no names: training decides what they mean.</li>
+    <li>Real models also run many attention "heads" side by side in each layer, each asking a different question.</li></ul></div>
+</section>
+
+<section class="closing" id="end">
+  <div class="eyebrow" style="margin-bottom:18px">If you remember one sentence</div>
+  <p class="bigline">An LLM turns words into lists of numbers, lets each word <em>borrow meaning from the words before it</em>, layer after layer, and reads the next word off the last word's numbers, one token at a time.</p>
+  <footer>
+    <span>Everything in Parts 1 and 2 is an illustrative toy built by hand so the arithmetic is readable. Its four numbers have names (nature, money, describe next, end next); a real model's numbers are learned and unnamed.</span>
+    <span>Toy weights. Word vectors: The [0.1, 0.1, 0, 0], river [1, 0, 0, 0], savings [0, 1, 0, 0], bank [0.4, 0.4, 0, 0], was [0, 0, 1, 0], muddy [0.6, 0, −0.5, 0.8], steep [0.5, 0, −0.5, 0.8], closed [0, 0.6, −0.5, 0.8], robbed [0, 0.5, −0.5, 0.8], "." [0, 0, 0, 0]. Position k adds small values (0.01 per step). W<sub>Q</sub> rows [2, 2], [2, 2], [3, 3], [0, 0]; W<sub>K</sub> and W<sub>V</sub> copy nature and money; the blended value is added back into the nature and money slots. Feed forward: 3 neurons with ReLU (keep positives), described in step 2. Output vectors in step C.</span>
+    <span>Simplifications: one attention head and one layer. Real GPT-style models normalize before attention and before feed forward rather than once at the end, and their normalization has learned scales. Position here is a tiny learned-style vector; many models instead rotate Q and K by position.</span>
+    <span>Model sizes: GPT-2 (Radford et al., 2019), GPT-3 (Brown et al., 2020), Llama 3 (Meta, 2024). Companion pages: "Query, Key, Value" (attention in depth), "How a Network Learns" (where weights come from), "One Neuron by Hand".</span>
+  </footer>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const el = (n,a={},parent) => { const e=document.createElementNS(svgNS,n); for (const k in a) e.setAttribute(k,a[k]); if (parent) parent.appendChild(e); return e; };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const f2 = v => { const r=Math.abs(v)<0.005?0:v; return r.toFixed(2); };
+  const pc = v => (100*v).toFixed(v<0.1?1:0)+'%';
+  const sgnCls = v => Math.abs(v)<0.005 ? 'dim' : (v>0?'pos':'neg');
+
+  /* ---------- notes + nav ---------- */
+  const notesBtn = $('#notesBtn');
+  notesBtn.addEventListener('click', () => { const on = notesBtn.getAttribute('aria-pressed')!=='true'; notesBtn.setAttribute('aria-pressed',on); document.body.classList.toggle('show-notes',on); try{localStorage.setItem('tf-notes',on?'1':'0');}catch(e){} });
+  try{ if (localStorage.getItem('tf-notes')==='1') notesBtn.click(); }catch(e){}
+  const parts = ['top','s1','s2','s3','end'].map(id => document.getElementById(id));
+  const navLinks = $$('.bar nav a');
+  function current(){ const y=scrollY+innerHeight*0.35; let i=0; parts.forEach((p,k)=>{ if (p.offsetTop<=y) i=k; }); return i; }
+  function markNav(){ const i=current(); navLinks.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+parts[i].id)); }
+  addEventListener('scroll',markNav,{passive:true}); markNav();
+  addEventListener('keydown', e => { if (e.target.matches('input,select,textarea,button,canvas')) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); parts[Math.min(parts.length-1,current()+1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); }
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); parts[Math.max(0,current()-1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); } });
+
+  /* ---------- the toy transformer (every number on the page derives from these) ---------- */
+  const DIM = ['nature','money','describe next','end next'];
+  const DCOL = ['--aqua','--orange','--violet','--ink-2'];
+  const VOC = ['The','river','savings','bank','was','muddy','steep','closed','robbed','.'];
+  const EMB = {The:[0.1,0.1,0,0], river:[1,0,0,0], savings:[0,1,0,0], bank:[0.4,0.4,0,0], was:[0,0,1,0],
+               muddy:[0.6,0,-0.5,0.8], steep:[0.5,0,-0.5,0.8], closed:[0,0.6,-0.5,0.8], robbed:[0,0.5,-0.5,0.8], '.':[0,0,0,0]};
+  const POS = [[0.01,0,0,0],[0.02,0.01,0,0],[0.03,0.02,0.01,0],[0.04,0.03,0.02,0.01],[0.05,0.04,0.03,0.02],[0.06,0.05,0.04,0.03]];
+  const WQ = [[2,2],[2,2],[3,3],[0,0]], WK = [[1,0],[0,1],[0,0],[0,0]], WV = [[1,0],[0,1],[0,0],[0,0]];
+  const W1 = [[1,-1,0],[-1,1,0],[0,0,0],[0,0,1]], B1 = [-0.2,-0.2,-0.4], W2 = [[0.5,0,0,0],[0,0.5,0,0],[-1,-1,-1,1]];
+  const NEUR = [{n:'nature wins', d:'nature − money − 0.2', w:'+0.5 nature'},
+                {n:'money wins', d:'money − nature − 0.2', w:'+0.5 money'},
+                {n:'wrapping up', d:'end next − 0.4', w:'−1 nature, money, describe; +1 end'}];
+  const OUT = {The:[0,0,0,0], river:[1,0,-1,0], savings:[0,1,-1,0], bank:[0.6,0.6,-1,0], was:[0,0,-1,0],
+               muddy:[2.4,0,2,0], steep:[1.6,0,2,0], closed:[0,2.4,2,0], robbed:[0,1.6,2,0], '.':[0,0,-1,3]};
+  const MAXLEN = POS.length, DK = 2;
+  const mm = (x,M) => M[0].map((_,j)=>x.reduce((s,xi,i)=>s+xi*M[i][j],0));
+  const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
+  const softmax = v => { const m=Math.max(...v), e=v.map(t=>Math.exp(t-m)), s=e.reduce((a,b)=>a+b,0); return e.map(t=>t/s); };
+  const add = (a,b) => a.map((v,i)=>v+b[i]);
+  function run(words){
+    const X = words.map((w,i)=>EMB[w].map((v,d)=>v+POS[i][d]));
+    const Q = X.map(x=>mm(x,WQ)), K = X.map(x=>mm(x,WK)), V = X.map(x=>mm(x,WV));
+    const att = X.map((_,i)=>{ const raw=X.slice(0,i+1).map((_,j)=>dot(Q[i],K[j])), sc=raw.map(v=>v/Math.sqrt(DK)), w=softmax(sc);
+      const blend=[0,1].map(k=>w.reduce((s,wj,j)=>s+wj*V[j][k],0)); return {raw,sc,w,blend}; });
+    const A = X.map((x,i)=>add(x,[att[i].blend[0],att[i].blend[1],0,0]));
+    const ff = A.map(a=>{ const pre=add(mm(a,W1),B1), h=pre.map(v=>Math.max(0,v)), out=mm(h,W2); return {pre,h,out}; });
+    const F = A.map((a,i)=>add(a,ff[i].out));
+    const rms = F.map(f=>Math.sqrt(f.reduce((s,v)=>s+v*v,0)/f.length+1e-6));
+    const N = F.map((f,i)=>f.map(v=>v/rms[i]));
+    const last = N[N.length-1], scores = VOC.map(w=>dot(last,OUT[w])), p = softmax(scores);
+    return {words,X,Q,K,V,att,A,ff,F,rms,N,scores,p};
+  }
+  const lab = w => w==='.' ? '“.” full stop' : w;
+  const said = ws => ws.join(' ').replace(/ \.$/,'.');
+  const argmax = a => a.reduce((b,v,i)=>v>a[b]?i:b,0);
+  const nat = v => { const a=Math.max(0,v[0]), b=Math.max(0,v[1]); return a+b>0 ? a/(a+b) : 0.5; };
+
+  /* ---------- Part 1: the stepper ---------- */
+  const S = {ctx:'river', words:['The','river','bank','was'], step:0, sel:2, pick:'top', R:null, chosen:null, rolls:0};
+  let rng = (()=>{ let a=7; return ()=>{ a=(a*1664525+1013904223)>>>0; return a/4294967296; }; })();
+  const finished = () => S.words[S.words.length-1]==='.' || S.words.length>=MAXLEN;
+  function recompute(){ S.R = run(S.words); choose(); }
+  function choose(){ const p=S.R.p; if (S.pick==='top'){ S.chosen=argmax(p); return; }
+    let r=rng(), i=0; for (; i<p.length-1; i++){ r-=p[i]; if (r<=0) break; } S.chosen=i; }
+  const selIdx = () => S.step>=5 ? S.words.length-1 : Math.min(S.sel, S.words.length-1);
+
+  const GW=70, GH=48, RY0=96, RH=58, XC=163, ATC=300, FFC=410, NMC=520;
+  const ry = i => RY0 + i*RH;
+  function glyph(sv, cx, cy, v, on, i){
+    const g=el('g',{class:'hit','data-i':i},sv);
+    el('rect',{x:cx-GW/2,y:cy-GH/2,width:GW,height:GH,rx:6,fill:'var(--surface)',stroke:on?'var(--violet)':'var(--line)','stroke-width':on?2.5:1},g);
+    el('line',{x1:cx-GW/2+4,x2:cx+GW/2-4,y1:cy,y2:cy,stroke:'var(--line)'},g);
+    v.forEach((val,d)=>{ const h=clamp(val/1.8,-1,1)*21, x=cx-GW/2+8+d*14; const r=el('rect',{x,y:h>=0?cy-h:cy,width:10,height:Math.max(0.8,Math.abs(h)),rx:1.5},g); r.style.fill=`var(${DCOL[d]})`; });
+    const t=el('title',{},g); t.textContent=`${S.words[i]}: [${v.map(f2).join(', ')}]`;
+    return g; }
+  function ghost(sv, cx, cy){ el('rect',{x:cx-GW/2,y:cy-GH/2,width:GW,height:GH,rx:6,fill:'none',stroke:'var(--line)','stroke-dasharray':'4 4'},sv); }
+  function dRender(){
+    const R=S.R, sv=$('#dg'), n=S.words.length, st=S.step, sel=selIdx(); sv.innerHTML='';
+    const grp=(x0,x1,label,soft,col,active)=>{ el('rect',{x:x0,y:8,width:x1-x0,height:430,rx:12,fill:`var(${soft})`,stroke:active?`var(${col})`:'none','stroke-width':2,opacity:active?1:.55},sv);
+      const t=el('text',{x:x0+12,y:28,class:'small mono'},sv); t.textContent=label; t.style.fontSize='10.5px'; t.style.letterSpacing='.1em'; t.style.fill=active?'var(--ink)':'var(--muted)'; };
+    grp(8,215,'1 · TEXT → NUMBERS','--aqua-soft','--aqua',st<=1);
+    grp(232,575,'2 · TRANSFORMER LAYER × N','--violet-soft','--violet',st>=2&&st<=4);
+    grp(588,775,'3 · PREDICT','--orange-soft','--orange',st>=5);
+    [[62,'word · id'],[XC,'vector'],[ATC,'attention'],[FFC,'feed fwd'],[NMC,'normalize']].forEach(([x,s],k)=>{ const t=el('text',{x,y:56,class:'small','text-anchor':'middle'},sv); t.textContent=s;
+      const on=(k===0&&st===0)||(k===1&&st===1)||(k===2&&st===2)||(k===3&&st===3)||(k===4&&st===4); t.style.fill=on?'var(--ink)':'var(--muted)'; t.style.fontWeight=on?'700':'400'; });
+    // layer loop hint
+    if (st>=2 && st<=4){ const p=el('path',{d:`M ${NMC+30} 70 C ${NMC+40} 64, ${NMC+20} 62, ${(ATC+NMC)/2} 64 S ${ATC-30} 64, ${ATC-36} 72`,fill:'none',stroke:'var(--violet)','stroke-width':1.4,'stroke-dasharray':'4 4','marker-end':'url(#ah)'},sv); }
+    const defs=el('defs',{},sv); const mk=el('marker',{id:'ah',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs); el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--violet)'},mk);
+    const mk2=el('marker',{id:'ahg',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs); el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--muted)'},mk2);
+    // attention links (behind)
+    if (st>=2){ const order=[]; for (let i=0;i<n;i++) for (let j=0;j<=i;j++) order.push([i,j]); order.sort((a,b)=>(a[0]===sel)-(b[0]===sel));
+      order.forEach(([i,j])=>{ const w=R.att[i].w[j], on=i===sel; const x0=XC+GW/2, x1=ATC-GW/2, y0=ry(j), y1=ry(i), mx=(x0+x1)/2;
+        const p=el('path',{d:`M ${x0} ${y0} C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`,fill:'none','stroke-linecap':'round','stroke-width':(0.6+8*w).toFixed(2),stroke:on?'var(--violet)':'var(--muted)',opacity:on?0.9:0.22},sv);
+        if (on && st===2 && !reduce) p.classList.add('flow'); }); }
+    for (let i=0;i<n;i++){ const y=ry(i), on=i===sel, id=VOC.indexOf(S.words[i]);
+      const g=el('g',{class:'hit','data-i':i},sv);
+      const t=el('text',{x:86,y:y+5,'text-anchor':'end',class:'lab'},g); t.textContent=S.words[i]; t.style.fill=on?'var(--violet)':'var(--ink)'; t.style.fontSize='15px';
+      el('rect',{x:92,y:y-11,width:24,height:22,rx:5,fill:'var(--surface)',stroke:'var(--line)'},g);
+      const it=el('text',{x:104,y:y+4,'text-anchor':'middle',class:'small mono'},g); it.textContent=id; it.style.fontSize='11px';
+      if (i===n-1 && S.fresh){ el('rect',{x:20,y:y-14,width:100,height:28,rx:7,fill:'none',stroke:'var(--orange)','stroke-dasharray':'4 3'},g); }
+      if (st>=1){ el('line',{x1:118,x2:XC-GW/2-2,y1:y,y2:y,stroke:'var(--line)','stroke-width':1.4},sv); glyph(sv,XC,y,R.X[i],on,i); } else ghost(sv,XC,y);
+      if (st>=2) glyph(sv,ATC,y,R.A[i],on,i); else ghost(sv,ATC,y);
+      if (st>=3){ el('line',{x1:ATC+GW/2,x2:FFC-GW/2,y1:y,y2:y,stroke:on?'var(--violet)':'var(--line)','stroke-width':on?2:1.4,'marker-end':on?'url(#ah)':'url(#ahg)'},sv); glyph(sv,FFC,y,R.F[i],on,i); } else ghost(sv,FFC,y);
+      if (st>=4){ el('line',{x1:FFC+GW/2,x2:NMC-GW/2,y1:y,y2:y,stroke:on?'var(--violet)':'var(--line)','stroke-width':on?2:1.4,'marker-end':on?'url(#ah)':'url(#ahg)'},sv); glyph(sv,NMC,y,R.N[i],on,i); } else ghost(sv,NMC,y); }
+    // prediction
+    const ox=600, oy=80, top=VOC.map((w,k)=>({w,k,p:R.p[k]})).sort((a,b)=>b.p-a.p).slice(0,5);
+    if (st>=5){ const yl=ry(n-1); el('path',{d:`M ${NMC+GW/2} ${yl} C ${NMC+60} ${yl}, ${ox-40} ${oy+56}, ${ox-10} ${oy+56}`,fill:'none',stroke:'var(--orange)','stroke-width':2},sv);
+      el('path',{d:`M ${ox-4} ${oy} L ${ox-10} ${oy} L ${ox-10} ${oy+112} L ${ox-4} ${oy+112}`,fill:'none',stroke:'var(--orange)','stroke-width':2},sv);
+      const h=el('text',{x:ox,y:oy-8,class:'small'},sv); h.textContent='next-token odds';
+      top.forEach((o,r)=>{ const y=oy+8+r*24, best=r===0; const t=el('text',{x:ox,y:y+4,class:'small'},sv); t.textContent=o.w==='.'?'“.”':o.w; t.style.fill=best?'var(--ink)':'var(--ink-2)'; t.style.fontWeight=best?'700':'400';
+        el('rect',{x:ox+54,y:y-5,width:72,height:10,rx:2,fill:'var(--shade)'},sv); const b=el('rect',{x:ox+54,y:y-5,width:Math.max(1,72*o.p),height:10,rx:2},sv); b.style.fill=best?'var(--ink)':'var(--muted)';
+        const pt=el('text',{x:ox+168,y:y+4,class:'small mono','text-anchor':'end'},sv); pt.textContent=pc(o.p); pt.style.fontSize='11px'; });
+      const mt=el('text',{x:ox,y:oy+8+5*24,class:'small'},sv); mt.textContent=`+ ${VOC.length-5} more`; mt.style.fill='var(--muted)'; }
+    else { const t=el('text',{x:ox+80,y:oy+60,class:'small','text-anchor':'middle'},sv); t.textContent='odds appear at step C'; t.style.fill='var(--muted)'; }
+    const cy=262;
+    if (st>=6){ const w=VOC[S.chosen]; el('rect',{x:ox+12,y:cy,width:150,height:50,rx:9,fill:'var(--surface)',stroke:'var(--orange)','stroke-width':2},sv);
+      const l=el('text',{x:ox+87,y:cy-8,class:'small','text-anchor':'middle'},sv); l.textContent='picked';
+      const t=el('text',{x:ox+87,y:cy+33,'text-anchor':'middle'},sv); t.textContent=w==='.'?'“.”':w; t.style.fontFamily='"Bricolage Grotesque",sans-serif'; t.style.fontWeight='800'; t.style.fontSize='24px'; t.style.fill='var(--ink)';
+      if (!finished() && w!=='.'){ const yb=452, lp=el('path',{d:`M ${ox+87} ${cy+50} L ${ox+87} ${yb} L 52 ${yb} L 52 ${ry(n-1)+(n<MAXLEN?RH-18:22)}`,fill:'none',stroke:'var(--violet)','stroke-width':2,'stroke-dasharray':'6 5','marker-end':'url(#ah)'},sv); if (!reduce) lp.classList.add('flow');
+        const rt=el('text',{x:330,y:yb-7,class:'small','text-anchor':'middle'},sv); rt.textContent='repeat: add it to the text and run again'; rt.style.fill='var(--violet)'; rt.style.fontWeight='700'; }
+      else { const ft=el('text',{x:ox+87,y:cy+76,class:'small','text-anchor':'middle'},sv); ft.textContent= w==='.' ? 'full stop: sentence finished' : 'toy has only 6 positions'; ft.style.fill='var(--muted)'; } }
+    else { el('rect',{x:ox+12,y:cy,width:150,height:50,rx:9,fill:'none',stroke:'var(--line)','stroke-dasharray':'4 4'},sv); }
+  }
+  $('#dg').addEventListener('click', e => { const g=e.target.closest('[data-i]'); if (!g) return; S.sel=+g.dataset.i; if (S.step>=5) S.step=Math.min(S.step,4); render(); });
+
+  const dimCell = d => `<span class="dn"><i style="background:var(${DCOL[d]})"></i>${DIM[d]}</span>`;
+  function vecTable(cols, heads, total){ // cols: arrays of 4 values
+    let h=`<table class="tb"><tr><th>number</th>${heads.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+    for (let d=0; d<4; d++) h+=`<tr><td>${dimCell(d)}</td>${cols.map((c,k)=>`<td class="${k===cols.length-1&&total?'':'dim'}" style="${k===cols.length-1&&total?'font-weight:600;color:var(--ink)':''}">${typeof c[d]==='string'?c[d]:f2(c[d])}</td>`).join('')}</tr>`;
+    return h+'</table>'; }
+  const TXT = [
+    '<b>A · Text to tokens.</b> The model cannot read letters. A tokenizer chops the text into tokens (on this page, one per word) and swaps each one for its ID number in a fixed vocabulary. Our vocabulary has 10 tokens; real ones have 50,000 to 200,000.',
+    '<b>B · Vectors + position.</b> Each ID picks one row from a table of learned numbers: the word\'s vector. Ours has 4 numbers per word, with names so you can read them. A small position vector is added so the model knows the order. Look at <b>bank</b>: half nature, half money. On its own, it\'s ambiguous.',
+    '<b>1 · Self-attention.</b> Each word asks a question (Q), every word up to and including it offers a label (K), and the dot product Q · K scores how well they match. Softmax turns the scores into weights that add to 100%, and the word adds a weighted blend of those words\' values (V) to itself. Thicker lines mean more weight. Words only look back, never ahead.',
+    '<b>2 · Feed forward.</b> Now each word goes through a small neural network on its own, without looking at the others. Each neuron fires when it recognises a pattern and writes a correction back into the vector. Here one neuron sharpens nature, one sharpens money, and one notices that a sentence is wrapping up.',
+    '<b>3 · Normalize.</b> Adding things in at every step makes the numbers drift bigger. Normalizing divides each vector by its typical size (the square root of the average square), so every word leaves the layer on a steady scale. That completes one layer. Real models repeat attention → feed forward → normalize N times, each layer with its own weights (GPT-3: 96 layers).',
+    '<b>C · Next-token odds.</b> Only the <b>last</b> word\'s vector is used to predict what comes next. It is dotted with an output vector for every token in the vocabulary, and softmax turns those scores into percentages.',
+    '<b>D · Pick and repeat.</b> The model picks a token (the most likely one, or a weighted dice roll), adds it to the text and runs everything again from step A. That loop is all text generation is: one token at a time, until it picks an ending.'
+  ];
+  function pRender(){
+    const R=S.R, st=S.step, i=selIdx(), w=S.words[i], P=$('#tfPanel'); let h='';
+    $('#inspW').textContent = w;
+    const wb=$('#tfWords'); wb.innerHTML='';
+    S.words.forEach((x,k)=>{ const b=document.createElement('button'); b.className='chip'+(k===S.words.length-1&&S.fresh?' new':''); b.innerHTML=`${x==='.'?'&nbsp;.&nbsp;':x}<span class="id">${VOC.indexOf(x)}</span>`; b.setAttribute('aria-pressed',k===i);
+      b.addEventListener('click',()=>{ S.sel=k; if (S.step>=5) S.step=4; render(); }); wb.appendChild(b); });
+    if (st===0){
+      h+=`<div class="ph">The vocabulary · ${VOC.length} tokens</div><div class="vocab">${VOC.map((v,k)=>`<span class="${S.words.includes(v)?'on':''}"><b>${k}</b>${v}</span>`).join('')}</div>`;
+      h+=`<table class="tb"><tr><th>position</th><th>token</th><th>ID</th></tr>${S.words.map((x,k)=>`<tr class="${k===i?'sel':''}"><td>${k+1}</td><td>${x}</td><td>${VOC.indexOf(x)}</td></tr>`).join('')}</table>`;
+      h+=`<div class="eq">"${said(S.words)}" → [${S.words.map(x=>VOC.indexOf(x)).join(', ')}]</div>`; }
+    else if (st===1){
+      h+=`<div class="ph">${w}: look up row ${VOC.indexOf(w)}, add position ${i+1}</div>`;
+      h+=vecTable([EMB[w],POS[i],R.X[i]],['word vector','+ position','= vector'],true);
+      h+=`<div class="eq">${w==='bank'?'<b>bank</b> is 0.4 nature and 0.4 money: no way to tell which bank yet.':'The position numbers are tiny on purpose: they nudge, they do not drown the meaning.'}</div>`; }
+    else if (st===2){ const a=R.att[i];
+      h+=`<div class="eq">${w}'s question <b>Q = [${R.Q[i].map(f2).join(', ')}]</b> (wants topic words)</div>`;
+      h+=`<table class="tb"><tr><th>looks at</th><th>key K</th><th>Q · K</th><th>÷ √2</th><th>weight</th><th>value V</th></tr>`;
+      a.w.forEach((wj,j)=>{ h+=`<tr class="${j===i?'sel':''}"><td>${S.words[j]}</td><td>[${R.K[j].map(f2).join(', ')}]</td><td title="(${f2(R.Q[i][0])}×${f2(R.K[j][0])}) + (${f2(R.Q[i][1])}×${f2(R.K[j][1])})">${f2(a.raw[j])}</td><td>${f2(a.sc[j])}</td><td><b>${pc(wj)}</b></td><td>[${R.V[j].map(f2).join(', ')}]</td></tr>`; });
+      h+=`<tr class="tot"><td colspan="5">blend = Σ weight × V</td><td>[${a.blend.map(f2).join(', ')}]</td></tr></table>`;
+      h+=`<div class="ph">Add the blend into nature and money</div>`;
+      h+=vecTable([R.X[i],[a.blend[0],a.blend[1],0,0],R.A[i]],['before','+ blend','= after'],true);
+      if (w==='bank') h+=`<div class="eq">bank is now <b>${pc(nat(R.A[i]))} nature</b> (it was 50%).</div>`; }
+    else if (st===3){ const f=R.ff[i];
+      h+=`<table class="tb"><tr><th>neuron</th><th>adds up to</th><th>kept (&gt; 0)</th><th>adds to the vector</th></tr>`;
+      NEUR.forEach((nu,k)=>{ const o=W2[k].map(v=>v*f.h[k]), wr=f.h[k]>0 ? o.map((v,d)=>Math.abs(v)>0.004?`${v>0?'+':''}${f2(v)} ${DIM[d].split(' ')[0]}`:null).filter(Boolean).join('<br>') : 'nothing';
+        h+=`<tr><td style="white-space:normal"><b style="color:var(--ink)">${nu.n}</b><br><span class="dim" style="font-size:.66rem">${nu.d}</span></td><td>${f2(f.pre[k])}</td><td><b class="${f.h[k]>0?'pos':'dim'}">${f2(f.h[k])}</b></td><td class="${f.h[k]>0?'':'dim'}" style="font-size:.7rem">${wr}</td></tr>`; });
+      h+=`</table><div class="ph">Add the network's output back in</div>`;
+      h+=vecTable([R.A[i],f.out,R.F[i]],['before','+ output','= after'],true); }
+    else if (st===4){ const f=R.F[i], sq=f.map(v=>v*v), mean=sq.reduce((s,v)=>s+v,0)/4;
+      h+=vecTable([f,sq,R.N[i]],['before','squared','÷ '+f2(R.rms[i])],true);
+      h+=`<div class="eq">average of the squares = ${f2(mean)} → square root = <b>${f2(R.rms[i])}</b><br>Every number is divided by ${f2(R.rms[i])}. The mix stays the same; only the size changes.</div>`; }
+    else if (st===5){ const last=R.N[i];
+      h+=`<div class="eq">last word <b>${w}</b>, final vector [${last.map(f2).join(', ')}]</div>`;
+      const ord=VOC.map((v,k)=>k).sort((a,b)=>R.p[b]-R.p[a]);
+      h+=`<table class="tb"><tr><th>token</th><th>output vector</th><th>score</th><th>chance</th></tr>${ord.map((k,r)=>`<tr class="${r===0?'sel':''}"><td>${lab(VOC[k])}</td><td class="dim">[${OUT[VOC[k]].map(v=>+v.toFixed(1)).join(', ')}]</td><td title="dot product of the final vector with this output vector">${f2(R.scores[k])}</td><td><b>${pc(R.p[k])}</b></td></tr>`).join('')}</table>`;
+      h+=`<div class="eq">score = final vector · output vector; chance = softmax of the scores.</div>`; }
+    else { const ord=VOC.map((v,k)=>k).sort((a,b)=>R.p[b]-R.p[a]).slice(0,6);
+      h+=`<div class="ph">The model's odds</div><div class="rank">${ord.map(k=>`<div class="rk ${k===S.chosen?'top':''}"><span class="w">${VOC[k]==='.'?'“.”':VOC[k]}</span><span class="track"><i style="width:${(100*R.p[k]).toFixed(1)}%"></i></span><span class="p">${pc(R.p[k])}</span></div>`).join('')}</div>`;
+      h+=`<div class="ph" style="padding-top:14px">${S.pick==='top'?'Most likely':'Dice roll'} picks</div><div style="padding:4px 16px 8px" class="big">${lab(VOC[S.chosen])}</div>`;
+      h+=`<div class="eq">"${said(S.words)}${VOC[S.chosen]==='.'?'':' '}<b>${VOC[S.chosen]}</b>"<br>${VOC[S.chosen]==='.'?'A full stop: the sentence is finished. Press Start over, or try the other second word or a dice roll.':finished()?'Our toy only has 6 positions, so it stops here. Press Start over.':'Press <b>Add it and run again</b>: the new word goes back to step A and the whole pass repeats.'}</div>`; }
+    P.innerHTML=h;
+    $('#tfText').innerHTML=TXT[st];
+    $$('#tfSteps button').forEach((b,k)=>{ b.setAttribute('aria-current',k===st?'step':'false'); b.classList.toggle('done',k<st); });
+    $('#tfPrev').disabled = st===0; $('#tfNext').disabled = st===6;
+    $('#tfAgain').disabled = !(st===6 && VOC[S.chosen]!=='.' && !finished());
+  }
+  function render(){ dRender(); pRender(); }
+  function reset(){ S.words=['The',S.ctx,'bank','was']; S.step=0; S.sel=2; S.fresh=false; recompute(); render(); }
+  $$('#tfSteps button').forEach(b=>b.addEventListener('click',()=>{ S.step=+b.dataset.s; render(); }));
+  $('#tfPrev').addEventListener('click',()=>{ S.step=Math.max(0,S.step-1); render(); });
+  $('#tfNext').addEventListener('click',()=>{ S.step=Math.min(6,S.step+1); render(); });
+  $('#tfReset').addEventListener('click',reset);
+  $('#tfAgain').addEventListener('click',()=>{ S.words=S.words.concat(VOC[S.chosen]); S.fresh=true; S.sel=S.words.length-1; S.step=0; recompute(); render(); });
+  function segBind(id, fn){ $$(id+' button').forEach(b=>b.addEventListener('click',()=>{ $$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b)); fn(b.dataset.v); })); }
+  segBind('#tfCtx', v=>{ S.ctx=v; const keep=S.step; reset(); S.step=keep; render(); });
+  segBind('#tfPick', v=>{ S.pick=v; choose(); render(); });
+
+  /* ---------- Part 2: every word, every step, in 3D ---------- */
+  function P(cam,x,y,z){ const cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw); const X1=x*cy - z*sy, Z1=x*sy + z*cy;
+    const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch); const up=y*cp - Z1*sp, depth=Z1*cp + y*sp; return {x:cam.cx+X1*cam.scale, y:cam.cy-up*cam.scale, d:depth}; }
+  function fit(o){ const r=o.box.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); o.cv.width=Math.round(r.width*d); o.cv.height=Math.round(r.height*d); o.ctx=o.cv.getContext('2d'); o.ctx.setTransform(d,0,0,d,0,0); o.w=r.width; o.h=r.height; }
+  function fitCam(o, pts, pad){ const c=o.cam; c.scale=1; c.cx=0; c.cy=0; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    pts.forEach(q=>{ const p=P(c,q[0],q[1],q[2]); x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); });
+    c.scale=Math.min((o.w-2*pad)/(x1-x0), (o.h-2*pad)/(y1-y0)); c.cx=o.w/2-(x0+x1)/2*c.scale; c.cy=o.h/2-(y0+y1)/2*c.scale; }
+  const cube = (xs,ys,zs) => { const out=[]; xs.forEach(x=>ys.forEach(y=>zs.forEach(z=>out.push([x,y,z])))); return out; };
+  function orbit(o, redraw, onClick, pmin, pmax){ let drag=null;
+    o.box.addEventListener('pointerdown', e => { drag={x:e.clientX, y:e.clientY, moved:0}; o.box.setPointerCapture(e.pointerId); });
+    o.box.addEventListener('pointermove', e => { if (!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.moved+=Math.abs(dx)+Math.abs(dy); drag.x=e.clientX; drag.y=e.clientY;
+      if (drag.moved>4){ o.cam.yaw+=dx*0.008; o.cam.pitch=clamp(o.cam.pitch+dy*0.006,pmin,pmax); redraw(); } });
+    o.box.addEventListener('pointerup', e => { if (drag && drag.moved<=4 && onClick){ const r=o.box.getBoundingClientRect(); onClick(e.clientX-r.left, e.clientY-r.top); } drag=null; });
+    o.box.addEventListener('pointercancel', () => { drag=null; }); }
+  function hull(pts){ const p=pts.slice().sort((a,b)=>a.x-b.x||a.y-b.y), cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x), lo=[], up=[];
+    p.forEach(q=>{ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); });
+    p.slice().reverse().forEach(q=>{ while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0) up.pop(); up.push(q); });
+    return lo.slice(0,-1).concat(up.slice(0,-1)); }
+  function inPoly(x,y,poly){ let c=false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i], b=poly[j]; if (((a.y>y)!==(b.y>y)) && x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) c=!c; } return c; }
+  const STG = ['start (B)','after attention','after feed fwd','after normalize'];
+  const C3 = {box:$('#c3Box'), cv:$('#c3Cv'), cam:{yaw:-0.32, pitch:0.52, scale:10, cx:0, cy:0}, ctx3:'river', sel:{i:2,s:3,d:0}, bars:[]};
+  const WX=5.2, BW=0.9, BG=0.25, SZ=4, HY=1.5;
+  const barX = (i,d) => i*WX + d*(BW+BG), stZ = s => (3-s)*SZ;
+  function c3Run(){ return run(['The',C3.ctx3,'bank','was']); }
+  function c3Size(){ fit(C3); const xs=[ -1, 3*WX+4*(BW+BG)+8.5 ], zs=[-0.6, 3*SZ+BW+2.4]; fitCam(C3, cube(xs,[-1.6,3.4],zs), 18); c3Draw(); }
+  function shade(hex, f){ const n=parseInt(hex.replace('#',''),16); let r=n>>16&255, g=n>>8&255, b=n&255; r=Math.round(r*f); g=Math.round(g*f); b=Math.round(b*f); return `rgb(${clamp(r,0,255)},${clamp(g,0,255)},${clamp(b,0,255)})`; }
+  function c3Draw(){ if (!C3.w) return; const ctx=C3.ctx, R=c3Run(), V=[R.X,R.A,R.F,R.N]; ctx.clearRect(0,0,C3.w,C3.h);
+    const pp=(x,y,z)=>P(C3.cam,x,y,z), line=(a,b,col,w)=>{ const p=pp(...a), q=pp(...b); ctx.strokeStyle=col; ctx.lineWidth=w||1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); };
+    // floor tiles per word × stage
+    for (let i=0;i<4;i++) for (let s=0;s<4;s++){ const x0=barX(i,0)-0.35, x1=barX(i,3)+BW+0.35, z0=stZ(s)-0.35, z1=stZ(s)+BW+0.35; const c=[[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]].map(v=>pp(...v));
+      ctx.fillStyle=(C3.ctx3 && i===C3.sel.i && s===C3.sel.s)?css('--violet-soft'):css('--shade'); ctx.strokeStyle=css('--line'); ctx.lineWidth=1; ctx.beginPath(); c.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // bars
+    const bars=[]; for (let s=0;s<4;s++) for (let i=0;i<4;i++) for (let d=0;d<4;d++){ const v=V[s][i][d], x0=barX(i,d), z0=stZ(s); const y0=Math.min(0,v*HY), y1=Math.max(0,v*HY);
+      bars.push({i,s,d,v,x0,x1:x0+BW,z0,z1:z0+BW,y0,y1,depth:pp(x0+BW/2,(y0+y1)/2,z0+BW/2).d}); }
+    bars.sort((a,b)=>a.depth-b.depth);
+    const faces=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]];
+    bars.forEach(b=>{ if (b.y1-b.y0<0.004) return; const c=[[b.x0,b.y0,b.z0],[b.x1,b.y0,b.z0],[b.x1,b.y0,b.z1],[b.x0,b.y0,b.z1],[b.x0,b.y1,b.z0],[b.x1,b.y1,b.z0],[b.x1,b.y1,b.z1],[b.x0,b.y1,b.z1]].map(v=>pp(...v));
+      const base=css(DCOL[b.d]), selB=b.i===C3.sel.i&&b.s===C3.sel.s&&b.d===C3.sel.d;
+      const fl=faces.map((f,k)=>({f,k,d:f.reduce((s,q)=>s+c[q].d,0)/4})).sort((a,b)=>a.d-b.d);
+      fl.forEach(({f,k})=>{ ctx.beginPath(); f.forEach((q,m)=>m?ctx.lineTo(c[q].x,c[q].y):ctx.moveTo(c[q].x,c[q].y)); ctx.closePath(); ctx.fillStyle=shade(base, k===1?1.12:(k===2||k===3)?0.88:0.74); ctx.fill(); ctx.strokeStyle='rgba(0,0,0,.18)'; ctx.lineWidth=0.6; ctx.stroke(); });
+      if (selB){ const hp=hull(c); ctx.strokeStyle=css('--ink'); ctx.lineWidth=2.2; ctx.beginPath(); hp.forEach((p,m)=>m?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.stroke(); }
+      b.hull=hull(c); });
+    // labels
+    ctx.font='700 13px "Atkinson Hyperlegible", sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
+    ['The',C3.ctx3,'bank','was'].forEach((w,i)=>{ const p=pp(barX(i,1.5)+BW/2,0,3*SZ+BW+1.0); ctx.fillStyle=i===C3.sel.i?css('--violet'):css('--ink'); ctx.fillText(w,p.x,p.y); });
+    ctx.font='600 10.5px "JetBrains Mono", monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    STG.forEach((s,k)=>{ const p=pp(barX(3,3)+BW+0.8,0,stZ(k)+BW/2); ctx.fillStyle=k===C3.sel.s?css('--violet'):css('--muted'); ctx.fillText(s,p.x,p.y); });
+    C3.bars=bars; }
+  function c3Pick(x,y){ let best=null; C3.bars.forEach(b=>{ if (b.hull && inPoly(x,y,b.hull) && (!best || b.depth>best.depth)) best=b; }); if (best){ C3.sel={i:best.i,s:best.s,d:best.d}; c3Draw(); c3Read(); } }
+  function c3Read(){ const R=c3Run(), {i,s,d}=C3.sel, words=['The',C3.ctx3,'bank','was'], w=words[i], V=[R.X,R.A,R.F,R.N], v=V[s][i][d];
+    $('#c3K').textContent=`${w} · ${STG[s]} · ${DIM[d]}`; $('#c3V').innerHTML=f2(v);
+    let t='';
+    if (s===0) t=`word vector ${f2(EMB[w][d])} + position ${f2(POS[i][d])}. The same in both sentences.`;
+    else if (s===1) t= d<2 ? `before ${f2(R.X[i][d])} + attention blend ${f2(R.att[i].blend[d])}. The blend mixes in ${words.slice(0,i+1).map((x,j)=>`${pc(R.att[i].w[j])} of ${x}`).join(', ')}.` : `before ${f2(R.X[i][d])}. Attention only writes into nature and money here, so this number is unchanged.`;
+    else if (s===2) t=`before ${f2(R.A[i][d])} + feed-forward output ${f2(R.ff[i].out[d])}${R.ff[i].h.some(x=>x>0)?` (neurons firing: ${NEUR.filter((_,k)=>R.ff[i].h[k]>0).map(n=>n.n).join(', ')})`:' (no neuron fired)'}.`;
+    else t=`${f2(R.F[i][d])} ÷ ${f2(R.rms[i])}, the vector's typical size.`;
+    $('#c3T').textContent=t;
+    const both={river:run(['The','river','bank','was']), savings:run(['The','savings','bank','was'])};
+    $('#c3Mix').innerHTML=`<tr><th>bank</th><th>next to river</th><th>next to savings</th></tr>`+STG.map((sn,k)=>{ const a=[both.river.X,both.river.A,both.river.F,both.river.N][k][2], b=[both.savings.X,both.savings.A,both.savings.F,both.savings.N][k][2];
+      return `<tr class="${k===s&&i===2?'sel':''}"><td>${sn}</td><td>${pc(nat(a))} nature</td><td>${pc(1-nat(b))} money</td></tr>`; }).join('');
+    const top=r=>VOC.map((x,k)=>k).sort((a,b)=>r.p[b]-r.p[a]).slice(0,3);
+    $('#c3Next').innerHTML=`<tr><th>rank</th><th>"The river bank was"</th><th>"The savings bank was"</th></tr>`+[0,1,2].map(r=>`<tr><td>${r+1}</td><td>${VOC[top(both.river)[r]]} ${pc(both.river.p[top(both.river)[r]])}</td><td>${VOC[top(both.savings)[r]]} ${pc(both.savings.p[top(both.savings)[r]])}</td></tr>`).join(''); }
+  orbit(C3, c3Draw, c3Pick, 0.12, 1.2);
+  segBind('#c3Ctx', v=>{ C3.ctx3=v; c3Draw(); c3Read(); });
+
+  /* ---------- Part 3: scale ---------- */
+  const nToy = VOC.length*4 + POS.length*4 + 4*2*3 + 2*4 + 4*3 + 3 + 3*4 + VOC.length*4;
+  const MODELS = [
+    {n:'Our toy', d:4, L:1, heads:1, voc:VOC.length, ctx:MAXLEN, params:nToy+' weights'},
+    {n:'GPT-2 small', d:768, L:12, heads:12, voc:50257, ctx:1024, params:'124 million'},
+    {n:'Llama 3 8B', d:4096, L:32, heads:32, voc:128256, ctx:8192, params:'8 billion'},
+    {n:'GPT-3', d:12288, L:96, heads:96, voc:50257, ctx:2048, params:'175 billion'}];
+  const nf = v => v.toLocaleString('en-US');
+  function scRender(k){ const m=MODELS[k];
+    $('#scReads').innerHTML=[['Numbers per word',nf(m.d)],['Layers (N)',nf(m.L)],['Attention heads per layer',nf(m.heads)],['Vocabulary',nf(m.voc)+' tokens'],['Weights in total',m.params]].map(([a,b])=>`<div class="read"><div class="k">${a}</div><div class="v">${b}</div></div>`).join('');
+    $('#scDim').textContent=nf(m.d); $('#scLay').textContent=m.L+(m.L===1?' layer':' layers');
+    const cv=$('#scVec'), cols=m.d<=4?4:m.d<=768?48:m.d<=4096?96:192, rows=Math.ceil(m.d/cols); cv.width=cols; cv.height=rows; cv.style.aspectRatio=`${cols}/${Math.max(rows, cols/8)}`;
+    const ctx=cv.getContext('2d'), img=ctx.createImageData(cols,rows); let a=11+k;
+    for (let q=0;q<cols*rows;q++){ let g; if (q>=m.d) g=-1; else if (k===0){ const R=run(['The','river','bank','was']); g=clamp(128+R.N[3][q]*60,0,255); } else { a=(a*1664525+1013904223)>>>0; const u=a/4294967296, z=(u-0.5)*2; g=clamp(128+z*Math.abs(z)*127,0,255); }
+      const o=q*4; if (g<0){ img.data[o]=img.data[o+1]=img.data[o+2]=0; img.data[o+3]=0; } else { img.data[o]=img.data[o+1]=img.data[o+2]=g; img.data[o+3]=255; } }
+    ctx.putImageData(img,0,0);
+    const sv=$('#scStack'); sv.innerHTML=''; const L=m.L, H=160, gap=L>40?0.5:L>10?1.5:4, hh=Math.min(36,(H-(L-1)*gap)/L), T=L*hh+(L-1)*gap, base=112+T/2;
+    for (let l=0;l<L;l++){ const y=base-(l+1)*hh-l*gap; el('rect',{x:30,y,width:300,height:Math.max(0.6,hh),rx:hh>6?4:0.5,fill:hh>6?'var(--violet-soft)':'var(--violet)',opacity:hh>6?1:0.7,stroke:hh>6?'var(--violet)':'none','stroke-width':1},sv); }
+    if (L===1){ const t=el('text',{x:180,y:base-hh/2+5,class:'small','text-anchor':'middle'},sv); t.textContent='attention → feed forward → normalize'; }
+    const t2=el('text',{x:345,y:base-T/2+8,class:'lab'},sv); t2.textContent='× '+L; t2.style.fontSize='22px';
+    const t3=el('text',{x:180,y:18,class:'small','text-anchor':'middle'},sv); t3.textContent='each layer has its own weights'; }
+  segBind('#scSeg', v=>scRender(+v));
+
+  /* ---------- boot ---------- */
+  recompute(); render(); scRender(0); c3Read();
+  const ro = new ResizeObserver(()=>c3Size()); ro.observe(C3.box);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ render(); c3Draw(); scRender(+($('#scSeg [aria-pressed="true"]').dataset.v)); });
+  const rr=run(['The','river','bank','was']), rs=run(['The','savings','bank','was']), r2=run(['The','river','bank','was','muddy']);
+  document.body.dataset.ready = `bank_att=${rr.att[2].w.map(v=>v.toFixed(3)).join(',')} bank_nature=${nat(rr.N[2]).toFixed(3)} river_top=${VOC[argmax(rr.p)]}:${rr.p[argmax(rr.p)].toFixed(3)} savings_top=${VOC[argmax(rs.p)]}:${rs.p[argmax(rs.p)].toFixed(3)} round2_top=${VOC[argmax(r2.p)]}:${r2.p[argmax(r2.p)].toFixed(3)} toy_weights=${nToy}`;
+})();
+</script>
+</body>
+</html>

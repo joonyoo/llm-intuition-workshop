@@ -1,0 +1,627 @@
+<title>Hidden Dimensions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FAFAF7; --surface:#FFFFFF; --ink:#15171C; --ink-2:#4B4F57; --muted:#80848C;
+    --line:#D9DAD3; --grid:#ECECE5; --shade:#F1F1EB;
+    --violet:#4a3aa7; --orange:#eb6834; --aqua:#1baf7a;
+    --violet-soft:#ECE9F7; --orange-soft:#FDEBE3; --aqua-soft:#E0F5EC;
+    --accent:var(--violet); --accent-ink:#FFFFFF;
+    --myth:#B8322B; --fact:#157A55;
+    --shadow:0 1px 2px rgba(21,23,28,.06), 0 8px 24px rgba(21,23,28,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+      --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+      --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+      --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+      --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#15161A; --surface:#1E1F24; --ink:#F1F0EC; --ink-2:#B9BBC0; --muted:#8A8D95;
+    --line:#34363D; --grid:#26282E; --shade:#1A1B20;
+    --violet:#9085e9; --orange:#d95926; --aqua:#199e70;
+    --violet-soft:#2A2740; --orange-soft:#3A2419; --aqua-soft:#16312A;
+    --accent-ink:#15161A; --myth:#E66767; --fact:#3CC28F;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible","Helvetica Neue",Arial,sans-serif; font-size:18px; line-height:1.55; padding-inline:clamp(16px,4vw,40px); padding-block:0 96px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif; line-height:1.05; text-wrap:balance; margin:0; letter-spacing:-.01em}
+  h1{font-size:clamp(2.6rem,7vw,5.2rem); font-weight:800; font-variation-settings:"opsz" 96}
+  h2{font-size:clamp(1.8rem,3.6vw,2.8rem); font-weight:700; font-variation-settings:"opsz" 72}
+  h3{font-size:1.15rem; font-weight:600}
+  p{margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:"JetBrains Mono",monospace; font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .lede{font-size:clamp(1.15rem,2vw,1.4rem); color:var(--ink-2); max-width:34em; text-wrap:pretty}
+  .prose{max-width:38em; color:var(--ink-2); text-wrap:pretty}
+  .prose strong,.lede strong{color:var(--ink); font-weight:700}
+  .leo{color:var(--violet); font-weight:700} .mia{color:var(--orange); font-weight:700}
+
+  .bar{position:sticky; top:0; z-index:20; margin-inline:calc(-1 * clamp(16px,4vw,40px)); padding:10px clamp(16px,4vw,40px); background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .bar .brand{font-family:"Bricolage Grotesque",sans-serif; font-weight:700; font-size:1rem; white-space:nowrap}
+  .bar nav{display:flex; gap:4px; flex-wrap:wrap; flex:1}
+  .bar nav a{font-size:.78rem; color:var(--ink-2); text-decoration:none; padding:5px 9px; border-radius:999px; border:1px solid transparent}
+  .bar nav a:hover,.bar nav a:focus-visible{border-color:var(--line); color:var(--ink); outline:none}
+  .bar nav a.on{background:var(--ink); color:var(--bg)}
+  .toggle{font:inherit; font-size:.8rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:6px 12px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:8px}
+  .toggle .dot{width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  .toggle[aria-pressed="true"] .dot{background:var(--accent)}
+  .toggle:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .wrap{max-width:1120px; margin-inline:auto}
+  section.part{padding-block:72px 40px; border-top:1px solid var(--line); scroll-margin-top:64px}
+  .head{display:grid; gap:14px; margin-bottom:32px}
+  .grid-2{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:24px; align-items:start}
+  .grid-2>*{min-width:0}
+  @media (max-width:820px){.grid-2{grid-template-columns:1fr}}
+  .hero{padding-block:72px 56px; display:grid; gap:24px}
+  .hero .fact{display:flex; gap:12px; align-items:flex-start; max-width:40em; color:var(--ink-2); font-size:.95rem; padding:14px 16px; border-left:3px solid var(--accent); background:var(--shade)}
+  .hero .fact b{color:var(--ink)}
+  .kbd{font-family:"JetBrains Mono",monospace; font-size:.72rem; border:1px solid var(--line); border-bottom-width:2px; padding:1px 6px; border-radius:4px; color:var(--ink-2); background:var(--surface)}
+
+  .fig{background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden}
+  .fig-head{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+  .fig-head h3{font-size:.95rem}
+  .fig-body{padding:12px}
+  .fig-foot{padding:10px 16px 12px; border-top:1px solid var(--line); font-size:.82rem; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:.82rem; color:var(--ink-2)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:10px; height:10px; border-radius:50%; display:inline-block}
+  .sw-violet{background:var(--violet)} .sw-orange{background:var(--orange)} .sw-aqua{background:var(--aqua)}
+  .btnrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .btn{font:inherit; font-size:.85rem; font-weight:700; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:7px 14px; border-radius:8px; cursor:pointer}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn:hover{border-color:var(--ink-2)} .btn.primary:hover{filter:brightness(1.08)}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .ctl{display:grid; gap:6px; padding:10px 16px 14px; border-top:1px solid var(--line)}
+  .ctl .row{display:flex; justify-content:space-between; align-items:baseline; gap:12px}
+  .ctl label{font-family:"JetBrains Mono",monospace; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .ctl .val{font-family:"JetBrains Mono",monospace; font-size:.9rem; color:var(--ink)}
+  .ticks{display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); font-family:"JetBrains Mono",monospace}
+  svg text{font-family:"Atkinson Hyperlegible",Arial,sans-serif}
+  svg .small{font-size:12px; fill:var(--ink-2)}
+  svg .lab{font-size:14px; font-weight:700; fill:var(--ink)}
+  svg .axis{font-size:12px; fill:var(--muted); letter-spacing:.06em; text-transform:uppercase}
+
+  /* part 1 table */
+  .dot{width:100%; border-collapse:collapse; font-size:.95rem}
+  .dot th,.dot td{padding:10px 12px; border-bottom:1px solid var(--line); text-align:left}
+  .dot th{font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600}
+  .dot td.n{font-family:"JetBrains Mono",monospace; text-align:center; width:80px}
+  .dot td.n.one{color:var(--ink); font-weight:600} .dot td.n.zero{color:var(--muted)}
+  .dot tr.total td{border-bottom:0; font-weight:700; background:var(--shade)}
+  .dot tr.total td.n{color:var(--myth); font-size:1.1rem}
+  .verdict{padding:14px 16px; border-left:3px solid var(--myth); background:var(--shade); border-radius:0 8px 8px 0; font-size:1rem; color:var(--ink)}
+  .verdict b{display:block; font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); margin-bottom:4px}
+  .tastes{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px}
+  .taste{padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface)}
+  .taste .who{font-family:"Bricolage Grotesque",sans-serif; font-size:1.3rem; font-weight:700; margin-bottom:6px}
+  .taste .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .taste .chips span{font-size:.85rem; padding:3px 10px; border-radius:999px; border:1px solid var(--line); background:var(--shade); color:var(--ink)}
+  .taste.leo .who{color:var(--violet)} .taste.mia .who{color:var(--orange)}
+  @media (max-width:560px){.tastes{grid-template-columns:1fr}}
+
+  /* 3d */
+  .c3{position:relative; width:100%; aspect-ratio:4/3; max-width:100%; cursor:grab; touch-action:none; background:var(--surface)}
+  .c3:active{cursor:grabbing}
+  .c3 canvas{width:100%; height:100%; display:block}
+  .c3 .hint{position:absolute; left:12px; bottom:10px; font-size:.75rem; color:var(--muted); pointer-events:none}
+  .reads{display:grid; gap:0}
+  .read{display:grid; gap:2px; padding:14px 18px; border-top:1px solid var(--line)}
+  .read:first-child{border-top:0}
+  .read .k{font-size:.8rem; color:var(--muted)}
+  .read .v{font-family:"JetBrains Mono",monospace; font-size:1.6rem; font-weight:600; color:var(--ink)}
+  .read .v small{font-size:.85rem; color:var(--muted); font-weight:400; margin-left:8px}
+  .read .v.good{color:var(--fact)} .read .v.bad{color:var(--myth)}
+
+  /* morph */
+  .eqn{display:grid; grid-template-columns:auto auto auto auto auto; align-items:center; gap:10px; justify-content:start; font-family:"JetBrains Mono",monospace; font-size:.95rem; padding:8px 0}
+  .mat{display:grid; grid-template-columns:auto auto; gap:4px 14px; padding:8px 12px; border-left:2px solid var(--ink); border-right:2px solid var(--ink); border-radius:6px}
+  .mat span{text-align:right; min-width:4.5ch}
+  .eqn .op{color:var(--muted)}
+  .eqn .who{font-weight:700}
+  .mstep{display:grid; gap:10px; font-size:.95rem; color:var(--ink-2)}
+  .mstep b{color:var(--ink)}
+
+  /* angle demo */
+  .angle{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
+  @media (max-width:820px){.angle{grid-template-columns:1fr}}
+  .cos{font-family:"JetBrains Mono",monospace; font-size:clamp(2rem,5vw,3.2rem); font-weight:600; line-height:1}
+  .cosl{font-size:.85rem; color:var(--muted)}
+  .meaning{font-family:"Bricolage Grotesque",sans-serif; font-size:1.3rem; font-weight:700}
+  .pairs{display:grid; gap:8px; margin-top:16px}
+  .pair{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:.95rem}
+  .pair .s{font-family:"JetBrains Mono",monospace; font-weight:600}
+  .pair .pbar{height:6px; border-radius:3px; background:var(--shade); grid-column:1/-1; overflow:hidden}
+  .pair .pbar i{display:block; height:100%; background:var(--violet)}
+
+  .sw-cube{background:color-mix(in srgb, var(--aqua) 30%, transparent); border:1.5px solid var(--aqua); border-radius:2px !important}
+  .sw-ink{background:var(--ink)} .sw-muted{background:var(--muted)}
+  .chiplist{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+  .chiplist span{font-size:.82rem; padding:3px 10px; border-radius:999px; border:1px solid var(--line); background:var(--shade); color:var(--ink)}
+  .chiplist span.leo{border-color:var(--violet)} .chiplist span.mia{border-color:var(--orange)}
+
+  .mr{display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface)}
+  .mr>div{padding:18px 20px}
+  .mr>div+div{border-left:1px solid var(--line)}
+  .mr .tag{font-family:"JetBrains Mono",monospace; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .mr .myth .tag{color:var(--myth)} .mr .fact .tag{color:var(--fact)}
+  .mr p{color:var(--ink-2); font-size:1rem} .mr p strong{color:var(--ink)}
+  @media (max-width:640px){.mr{grid-template-columns:1fr} .mr>div+div{border-left:0; border-top:1px solid var(--line)}}
+  .notes{display:none; margin-top:28px; border:1px dashed var(--accent); border-radius:12px; padding:16px 20px; background:var(--violet-soft); color:var(--ink); font-size:.95rem}
+  .notes .nh{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .notes .nh b{font-family:"Bricolage Grotesque",sans-serif}
+  .notes .nh span{font-family:"JetBrains Mono",monospace; font-size:.75rem; color:var(--ink-2)}
+  .notes ul{margin:0; padding-left:20px; display:grid; gap:4px}
+  body.show-notes .notes{display:block}
+  .closing{padding-block:80px 40px; border-top:1px solid var(--line)}
+  .closing .big{font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(1.7rem,4vw,3rem); font-weight:700; line-height:1.15; max-width:22em; text-wrap:balance}
+  .closing .big em{font-style:normal; color:var(--violet)}
+  footer{margin-top:40px; font-size:.82rem; color:var(--muted); max-width:60em; display:grid; gap:6px}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+</style>
+
+<div class="bar">
+  <div class="brand">Hidden Dimensions</div>
+  <nav aria-label="Sections">
+    <a href="#s1">1 · The problem</a>
+    <a href="#s2">2 · Tilt the view</a>
+    <a href="#sg">3 · Geek region</a>
+    <a href="#s3">4 · The matrix</a>
+    <a href="#s4">5 · The dot product</a>
+  </nav>
+  <button class="toggle" id="notesBtn" aria-pressed="false"><span class="dot"></span>Presenter notes</button>
+</div>
+
+<div class="wrap">
+
+<header class="hero" id="top">
+  <div class="eyebrow">Matrices, rotation, and similarity · why "huge" and "mammoth" point the same way</div>
+  <h1>Hidden Dimensions</h1>
+  <p class="lede">Two things can look completely unrelated and be almost identical. The difference is the <strong>angle you look from</strong>. A matrix is a machine for changing that angle, and once the view is right, similarity is just one multiplication away.</p>
+  <div class="fact"><span aria-hidden="true">🔄</span><p><b>The one-line version.</b> A language model spends most of its arithmetic multiplying vectors by matrices. Every one of those multiplications is a change of viewpoint, chosen during training so that things which mean the same end up pointing the same way.</p></div>
+  <p class="prose" style="font-size:.9rem; color:var(--muted)">Five parts, about twelve minutes. Use <span class="kbd">→</span> and <span class="kbd">←</span> to move between parts.</p>
+  <div class="notes"><div class="nh"><b>Opening</b><span>≈ 1 min</span></div><ul>
+    <li>Recall deck one: a word is a point, and distance means similarity. Today: why the model has to <em>move the camera</em> before distance means anything.</li></ul></div>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="s1">
+  <div class="head">
+    <div class="eyebrow">Part 1 of 5</div>
+    <h2>Two people who look nothing alike</h2>
+    <p class="lede">Compare two people by the words they use for movies they like. Score each word 1 if they said it, 0 if not, then multiply pairwise and add. That sum is the <strong>dot product</strong>, the computer's basic measure of "how alike".</p>
+  </div>
+  <div class="tastes">
+    <div class="taste leo"><div class="who">Leo</div><div class="chips"><span>Action</span><span>Sci-Fi</span></div></div>
+    <div class="taste mia"><div class="who">Mia</div><div class="chips"><span>Explosions</span><span>Spaceships</span></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Dot product on the raw labels</h3><span class="eyebrow">one axis per word</span></div>
+      <table class="dot">
+        <thead><tr><th>Axis</th><th style="text-align:center">Leo</th><th style="text-align:center">Mia</th><th style="text-align:center">Product</th></tr></thead>
+        <tbody>
+          <tr><td>Action</td><td class="n one">1</td><td class="n zero">0</td><td class="n zero">0</td></tr>
+          <tr><td>Sci-Fi</td><td class="n one">1</td><td class="n zero">0</td><td class="n zero">0</td></tr>
+          <tr><td>Explosions</td><td class="n zero">0</td><td class="n one">1</td><td class="n zero">0</td></tr>
+          <tr><td>Spaceships</td><td class="n zero">0</td><td class="n one">1</td><td class="n zero">0</td></tr>
+          <tr class="total"><td colspan="3">Sum of products (dot product)</td><td class="n">0</td></tr>
+        </tbody>
+      </table>
+      <div class="fig-foot"><span>Zero means the two arrows are at a right angle: as unrelated as two things can be.</span></div>
+    </div>
+    <div style="display:grid; gap:16px">
+      <div class="verdict"><b>Computer's verdict</b>Leo and Mia have nothing in common.</div>
+      <p class="prose">That is obviously wrong. Sci-Fi and Spaceships are the same taste with two names. Action and Explosions likewise. But on the raw labels, every word is its own axis, and no two axes overlap. <strong>The similarity is real, but it is hidden in a dimension the raw view does not show.</strong></p>
+    </div>
+  </div>
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 2 min</span></div><ul>
+    <li>Walk the table row by row. The whole point is the zero at the bottom. "The computer is not stupid; it is looking from the wrong place."</li>
+    <li>This is exactly the problem old keyword search had: "car" and "automobile" scored zero.</li></ul></div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="s2">
+  <div class="head">
+    <div class="eyebrow">Part 2 of 5</div>
+    <h2>Tilt the view and the hidden axis appears</h2>
+    <p class="lede">Here are Leo and Mia as arrows in a space with three axes: Sci-Fi, Spaceships, and one more. Seen from straight above, the third axis points right at you and vanishes, and the two arrows look 90° apart. <strong>Tilt the view.</strong></p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Leo and Mia in three dimensions</h3><div class="btnrow"><button class="btn" id="viewTop">Straight above</button><button class="btn primary" id="viewSide">Tilt to reveal</button></div></div>
+      <div class="c3" id="c3"><canvas id="cv3"></canvas><div class="hint">Drag to turn · slider to tilt</div></div>
+      <div class="ctl">
+        <div class="row"><label for="tilt">Tilt of the camera</label><span class="val" id="tiltVal">0°</span></div>
+        <input type="range" id="tilt" min="0" max="80" step="1" value="0" aria-valuetext="0 degrees">
+        <div class="ticks"><span>from above</span><span>from the side</span></div>
+      </div>
+      <div class="fig-foot"><div class="legend"><span><i class="sw-violet"></i>Leo</span><span><i class="sw-orange"></i>Mia</span><span><i class="sw-aqua"></i>hidden axis: geek culture</span></div></div>
+    </div>
+    <div style="display:grid; gap:16px">
+      <div class="fig reads">
+        <div class="read"><span class="k">Angle between the arrows as drawn on screen</span><span class="v" id="rApparent">90°</span></div>
+        <div class="read"><span class="k">True angle between the arrows</span><span class="v good">26°<small>never changes</small></span></div>
+        <div class="read"><span class="k">How much of each arrow lies along the hidden axis</span><span class="v">95%</span></div>
+      </div>
+      <p class="prose">The arrows never moved. Only the camera did. From above, all you can see is the part of each arrow that lies along Sci-Fi or Spaceships, and those parts are at right angles. From the side you see that <strong>both arrows mostly climb the same hidden axis</strong>. The 90° was an artefact of the viewpoint.</p>
+      <p class="prose">In a language model there are hundreds of these axes and none of them has a name. "Geek culture" is our label for one direction the model found on its own because Sci-Fi and Spaceships kept appearing in the same company.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Rotating changes how similar two things are."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Rotating changes how similar they look.</strong> A pure turn of the camera never changes the true angle between two arrows. What it changes is which of their dimensions you can see. The real work, in Part 4, is a matrix that turns <em>and</em> stretches, so that shared dimensions become the ones the computer measures along.</p></div>
+  </div>
+
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 3 min</span></div><ul>
+    <li>Start at "straight above". Read the 90°. Then drag the tilt slowly and watch the on-screen angle collapse toward 26°.</li>
+    <li>"Nothing about Leo or Mia changed. We changed where we stood." Pause on that.</li>
+    <li>If anyone asks what the hidden axis is called inside the model: nothing. It is axis number 417. We named it afterwards by looking at what lands on it.</li></ul></div>
+</section>
+
+<!-- ============ PART 3: GEEK REGION ============ -->
+<section class="part" id="sg">
+  <div class="head">
+    <div class="eyebrow">Part 3 of 5</div>
+    <h2>"Geek" is a region, not a word</h2>
+    <p class="lede">Plot more things in the same three dimensions and a pattern appears: everything geeky lands in the same corner of the space. Draw a box around that corner. <strong>That box is how a model "knows" what geek means.</strong> Not a definition. A region.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>The geek region in three dimensions</h3><div class="btnrow"><button class="btn" id="geekCube" aria-pressed="true">Hide region</button><button class="btn" id="geekSpin" aria-pressed="true">Pause rotation</button></div></div>
+      <div class="c3" id="geekBox"><canvas id="cvGeek"></canvas><div class="hint">Drag to turn</div></div>
+      <div class="ctl">
+        <div class="row"><label for="geekSize">Size of the geek region</label><span class="val" id="geekSizeVal">Medium</span></div>
+        <input type="range" id="geekSize" min="50" max="150" step="1" value="100" aria-valuetext="Medium">
+        <div class="ticks"><span>strict</span><span>generous</span></div>
+      </div>
+      <div class="fig-foot"><div class="legend"><span><i class="sw-cube"></i>geek region</span><span><i class="sw-ink"></i>inside</span><span><i class="sw-muted"></i>outside</span><span><i class="sw-violet"></i>Leo</span><span><i class="sw-orange"></i>Mia</span></div></div>
+    </div>
+    <div style="display:grid; gap:16px">
+      <div class="fig reads">
+        <div class="read"><span class="k">Things inside the geek region</span><span class="v" id="geekCount">6 of 12</span><div class="chiplist" id="geekIn"></div></div>
+      </div>
+      <p class="prose">The model never stores a rule that says "Star Wars is geeky". It stores positions. Anything that lands inside the box gets treated as geeky: <strong>recommended to Leo, matched by a search for "nerd stuff", grouped together in a report.</strong></p>
+      <p class="prose">Drag the size slider. A small box is strict and takes only the obvious cases. A bigger box starts taking borderline ones, like action films. Search and recommendation systems make this same choice every time they pick a similarity cutoff.</p>
+      <p class="prose">Chess club sits high on the geek axis but low on Sci-Fi and Spaceships, so it stays outside. <strong>A region is defined by all of its dimensions together</strong>, not by any single one.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Categories have sharp edges, like folders on a drive."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>Categories are regions, and the edge is a choice.</strong> Action films are not filed under geek or not-geek. They land near the boundary, and whether they count depends on how wide you draw the region.</p></div>
+  </div>
+
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 2 min</span></div><ul>
+    <li>Let it rotate for a few seconds. "Everything in the green box is geeky. Everything outside is not. Nobody wrote that list."</li>
+    <li>Shrink the box, then grow it until action films slip in. "Where you draw the edge is a business decision, not a fact about the data."</li>
+    <li>Point at chess club: high on one geek dimension, outside the box anyway.</li>
+    <li>If a technical person objects to the word: mathematicians use "subspace" for a flat slice through the origin. A box like this is a region of the space. The idea for the room is the same.</li></ul></div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="s3">
+  <div class="head">
+    <div class="eyebrow">Part 4 of 5</div>
+    <h2>The matrix: a machine that moves the grid</h2>
+    <p class="lede">A matrix is a small table of numbers. Multiplying a vector by it turns, stretches and squashes the whole coordinate grid at once. The model <strong>learns</strong> a matrix that drags the "Sci-Fi" axis and the "Spaceships" axis toward each other, because in training text they behaved the same way.</p>
+  </div>
+  <div class="grid-2">
+    <div class="fig">
+      <div class="fig-head"><h3>Watch the grid move</h3><div class="btnrow"><button class="btn" id="mRaw">Raw labels</button><button class="btn primary" id="mLearn">Apply the matrix</button></div></div>
+      <div class="fig-body"><svg id="morph" viewBox="0 0 560 420" width="100%" role="img" aria-label="A coordinate grid morphs under a matrix; the Leo and Mia arrows swing from a right angle to nearly parallel"></svg></div>
+      <div class="ctl">
+        <div class="row"><label for="morphT">How far the matrix has been applied</label><span class="val" id="morphVal">0%</span></div>
+        <input type="range" id="morphT" min="0" max="100" step="1" value="0" aria-valuetext="0 percent">
+        <div class="ticks"><span>raw view</span><span>learned view</span></div>
+      </div>
+      <div class="fig-foot"><div class="legend"><span><i class="sw-violet"></i>Leo</span><span><i class="sw-orange"></i>Mia</span><span><i class="sw-aqua"></i>where the old axes land</span></div></div>
+    </div>
+    <div style="display:grid; gap:16px">
+      <div class="fig reads">
+        <div class="read"><span class="k">Dot product, Leo · Mia</span><span class="v" id="mDot">0.00</span></div>
+        <div class="read"><span class="k">Cosine similarity (dot product with lengths removed)</span><span class="v" id="mCos">0.00</span></div>
+        <div class="read"><span class="k">Angle between Leo and Mia</span><span class="v" id="mAng">90°</span></div>
+      </div>
+      <div class="fig" style="padding:6px 16px 14px">
+        <div class="eyebrow" style="margin:8px 0 2px">The multiplication, in full</div>
+        <div class="eqn"><span class="who leo">Leo</span><span class="op">=</span><div class="mat"><span id="m11">1.00</span><span id="m12">0.00</span><span id="m21">0.00</span><span id="m22">1.00</span></div><span class="op">×</span><span>[1, 0]</span></div>
+        <div class="mstep"><span>= <b id="leoOut">[1.00, 0.00]</b> &nbsp; and for Mia &nbsp; <b id="miaOut">[0.00, 1.00]</b></span></div>
+      </div>
+      <p class="prose">Each column of the matrix says where one old axis lands. Once the matrix is fully applied, the Sci-Fi column and the Spaceships column point almost the same way, so anyone who scored high on either one now points that way too. <strong>The matrix was learned by seeing millions of sentences.</strong> Nobody typed in that Sci-Fi and Spaceships are related.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"Someone defined the categories: geek, adrenaline, romance."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>The categories are wherever the matrix sends things.</strong> Training nudges the numbers in the matrix until words used alike land alike. The "geek axis" is a direction that emerged, not a column someone named. This is what "embedding space" means: the space the learned matrix maps words into.</p></div>
+  </div>
+
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 3 min</span></div><ul>
+    <li>Drag the slider slowly. Point at the grid lines leaning, then at the two arrows closing up, then at the dot product climbing from 0.</li>
+    <li>Read the matrix out loud once at 100%: "the first column is where Sci-Fi lands, the second is where Spaceships lands. They land next to each other. That is the whole trick."</li>
+    <li>Tie to deck two: this multiplication is the GEMM the GPU is built for. Billions of these per second.</li></ul></div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="s4">
+  <div class="head">
+    <div class="eyebrow">Part 5 of 5</div>
+    <h2>The dot product is the similarity meter</h2>
+    <p class="lede">After the matrix has done its work, measuring similarity is one step: multiply the components and add. With lengths divided out, that number is the <strong>cosine of the angle</strong> between the arrows. This is the "cosine similarity" you hear about in every search and recommendation product.</p>
+  </div>
+  <div class="angle">
+    <div class="fig">
+      <div class="fig-head"><h3>Two arrows, one angle</h3></div>
+      <div class="fig-body"><svg id="ang" viewBox="0 0 480 300" width="100%" role="img" aria-label="Two arrows from a shared origin; a slider sets the angle between them and the cosine readout updates"></svg></div>
+      <div class="ctl">
+        <div class="row"><label for="angS">Angle between the arrows</label><span class="val" id="angVal">26°</span></div>
+        <input type="range" id="angS" min="0" max="180" step="1" value="26" aria-valuetext="26 degrees">
+        <div class="ticks"><span>0° same way</span><span>90° unrelated</span><span>180° opposite</span></div>
+      </div>
+    </div>
+    <div style="display:grid; gap:16px">
+      <div class="fig" style="padding:18px 20px; display:grid; gap:6px">
+        <span class="cosl">cosine similarity</span>
+        <span class="cos" id="cosV">0.90</span>
+        <span class="meaning" id="cosM">Almost the same thing</span>
+      </div>
+      <div class="eyebrow">What this looks like for words in a real model</div>
+      <div class="pairs">
+        <div class="pair"><span>huge · mammoth</span><span class="s">0.88</span><div class="pbar"><i style="width:88%"></i></div></div>
+        <div class="pair"><span>huge · big</span><span class="s">0.83</span><div class="pbar"><i style="width:83%"></i></div></div>
+        <div class="pair"><span>huge · Tuesday</span><span class="s">0.12</span><div class="pbar"><i style="width:12%"></i></div></div>
+        <div class="pair"><span>huge · tiny</span><span class="s">0.35</span><div class="pbar"><i style="width:35%"></i></div></div>
+      </div>
+      <p class="prose" style="font-size:.95rem">Illustrative values. Note that "huge" and "tiny" are not opposites in the model's space: they are both words about size, so they share a lot of direction. Only the sign of one component differs.</p>
+    </div>
+  </div>
+
+  <div class="mr">
+    <div class="myth"><div class="tag"><span aria-hidden="true">✕</span>Common assumption</div><p><strong>"The AI understands that spaceships are science fiction."</strong></p></div>
+    <div class="fact"><div class="tag"><span aria-hidden="true">✓</span>What actually happens</div><p><strong>The AI has a matrix that sends the two words to nearby places.</strong> That is enough for search, recommendations, translation and most of what people call understanding. It is also why it can be fooled: whatever the matrix sends near "spaceships" will be treated as science fiction, whether or not it is.</p></div>
+  </div>
+
+  <div class="notes"><div class="nh"><b>Talking points</b><span>≈ 2 min</span></div><ul>
+    <li>Slide to 0°, 90°, 180° and read the meaning line each time. Then back to 26°, "which is where Leo and Mia really are".</li>
+    <li>The word pairs are the takeaway for product people: every "similar items" feature is this number, sorted.</li></ul></div>
+</section>
+
+<section class="closing" id="end">
+  <div class="eyebrow" style="margin-bottom:18px">If you remember one sentence</div>
+  <p class="big">Similarity was always there. The matrix <em>moves the camera</em> until the computer can see it, and then one multiplication reads it off.</p>
+  <footer>
+    <span>Leo and Mia's vectors, the learned matrix, and the word-pair scores are illustrative, chosen so the geometry is readable. Real embedding matrices have hundreds of columns and are learned, not designed.</span>
+    <span>Companion pages: "Where Words Live", "Loop to Grid", and "Where Reasoning Comes From".</span>
+  </footer>
+</section>
+
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const el = (n,a={},parent) => { const e=document.createElementNS(svgNS,n); for (const k in a) e.setAttribute(k,a[k]); if (parent) parent.appendChild(e); return e; };
+  const ease = t => t<.5 ? 2*t*t : -1+(4-2*t)*t;
+  const deg = r => r*180/Math.PI;
+
+  /* notes + nav */
+  const notesBtn = $('#notesBtn');
+  notesBtn.addEventListener('click', () => { const on = notesBtn.getAttribute('aria-pressed')!=='true'; notesBtn.setAttribute('aria-pressed',on); document.body.classList.toggle('show-notes',on); try{localStorage.setItem('hd-notes',on?'1':'0');}catch(e){} });
+  try{ if (localStorage.getItem('hd-notes')==='1') notesBtn.click(); }catch(e){}
+  const parts = ['top','s1','s2','sg','s3','s4','end'].map(id => document.getElementById(id));
+  const navLinks = [...document.querySelectorAll('.bar nav a')];
+  function current(){ const y=scrollY+innerHeight*0.35; let i=0; parts.forEach((p,k)=>{ if (p.offsetTop<=y) i=k; }); return i; }
+  function markNav(){ const i=current(); navLinks.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+parts[i].id)); }
+  addEventListener('scroll',markNav,{passive:true}); markNav();
+  addEventListener('keydown', e => { if (e.target.matches('input,select,textarea,button')) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); parts[Math.min(parts.length-1,current()+1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); }
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); parts[Math.max(0,current()-1)].scrollIntoView({behavior:reduce?'auto':'smooth'}); } });
+
+  /* ---------- Part 2: 3D tilt ---------- */
+  const LEO = [1,0,3], MIA = [0,1,3];
+  const box = $('#c3'), cv = $('#cv3'), ctx = cv.getContext('2d');
+  let yaw = 0.35, tilt = 0, dragging=false, last=null, tiltAnim=null;
+  const tiltS = $('#tilt');
+  function size(){ const r=box.getBoundingClientRect(); const d=Math.min(2,devicePixelRatio||1); cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); ctx.setTransform(d,0,0,d,0,0); draw3(); }
+  new ResizeObserver(size).observe(box);
+  // camera: start looking straight down z (hidden axis toward viewer). tilt rotates the camera toward the side.
+  function proj(x,y,z){ const r=box.getBoundingClientRect();
+    const cy=Math.cos(yaw), sy=Math.sin(yaw); let X = x*cy - y*sy, Y = x*sy + y*cy, Z = z;   // spin about z
+    const t = tilt*Math.PI/180, ct=Math.cos(t), st=Math.sin(t);
+    const Y2 = Y*ct + Z*st, Z2 = -Y*st + Z*ct;   // tilt about x: at 0, z points at the viewer
+    const s = Math.min(r.width,r.height)*0.165;
+    return {x:r.width/2 + X*s, y:r.height*0.68 - Y2*s, depth:Z2}; }
+  function arrow(a,b,color,w){ ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    const ang=Math.atan2(b.y-a.y,b.x-a.x), L=12; ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(b.x-L*Math.cos(ang-0.4), b.y-L*Math.sin(ang-0.4)); ctx.lineTo(b.x-L*Math.cos(ang+0.4), b.y-L*Math.sin(ang+0.4)); ctx.closePath(); ctx.fill(); }
+  function draw3(){
+    const r=box.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
+    const o=proj(0,0,0);
+    // floor grid on the Sci-Fi / Spaceships plane
+    ctx.strokeStyle=css('--grid'); ctx.lineWidth=1;
+    for (let i=-2;i<=2;i+=0.5){ let a=proj(i,-2,0), b=proj(i,2,0); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); a=proj(-2,i,0); b=proj(2,i,0); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    // axes
+    ctx.font='700 12px "JetBrains Mono", monospace';
+    const ax=[['SCI-FI',2.2,0,0,css('--ink-2')],['SPACESHIPS',0,2.2,0,css('--ink-2')],['GEEK CULTURE (HIDDEN)',0,0,3.6,css('--aqua')]];
+    ax.forEach(([n,x,y,z,c]) => { const e=proj(x,y,z); const vis = (z>0) ? Math.min(1, tilt/25) : 1; ctx.globalAlpha = z>0 ? 0.25+0.75*vis : 1; arrow(o,e,c,1.5); ctx.fillStyle=c; ctx.fillText(n, e.x+6, e.y+4); ctx.globalAlpha=1; });
+    // shadows of the arrows on the floor (their visible part from above)
+    ctx.setLineDash([3,4]);
+    [[LEO,css('--violet')],[MIA,css('--orange')]].forEach(([v,c]) => { const f=proj(v[0],v[1],0), tp=proj(v[0],v[1],v[2]); ctx.strokeStyle=c; ctx.globalAlpha=.5; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(tp.x,tp.y); ctx.stroke(); ctx.globalAlpha=1; });
+    ctx.setLineDash([]);
+    ctx.font='700 14px "Atkinson Hyperlegible", Arial, sans-serif';
+    const pl=proj(...LEO), pm=proj(...MIA);
+    arrow(o,pl,css('--violet'),4); ctx.fillStyle=css('--violet'); ctx.fillText('Leo', pl.x+8, pl.y-6);
+    arrow(o,pm,css('--orange'),4); ctx.fillStyle=css('--orange'); ctx.fillText('Mia', pm.x+8, pm.y-6);
+    // apparent angle
+    const a1=[pl.x-o.x, o.y-pl.y], a2=[pm.x-o.x, o.y-pm.y];
+    const cosA=(a1[0]*a2[0]+a1[1]*a2[1])/(Math.hypot(...a1)*Math.hypot(...a2)+1e-9);
+    const ang=Math.round(deg(Math.acos(Math.max(-1,Math.min(1,cosA)))));
+    $('#rApparent').textContent = ang+'°'; $('#rApparent').className = 'v ' + (ang>60?'bad':ang>35?'':'good');
+    // tiny angle arc
+    ctx.strokeStyle=css('--ink'); ctx.lineWidth=1.5; ctx.beginPath(); const s0=Math.atan2(-(a1[1]),a1[0]), s1=Math.atan2(-(a2[1]),a2[0]); let d=s1-s0; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; ctx.arc(o.x,o.y,34,s0,s0+d,d<0); ctx.stroke();
+  }
+  function setTilt(v){ tilt=v; tiltS.value=Math.round(v); $('#tiltVal').textContent=Math.round(v)+'°'; tiltS.setAttribute('aria-valuetext', Math.round(v)+' degrees'); draw3(); }
+  function goTilt(target){ if (tiltAnim) cancelAnimationFrame(tiltAnim); const from=tilt, t0=performance.now(), dur=reduce?1:900;
+    (function f(now){ const k=ease(Math.min(1,(now-t0)/dur)); setTilt(from+(target-from)*k); if (k<1) tiltAnim=requestAnimationFrame(f); else tiltAnim=null; })(t0); }
+  tiltS.addEventListener('input', () => { if (tiltAnim) cancelAnimationFrame(tiltAnim); setTilt(+tiltS.value); });
+  $('#viewTop').addEventListener('click', () => goTilt(0)); $('#viewSide').addEventListener('click', () => goTilt(72));
+  box.addEventListener('pointerdown', e => { dragging=true; last={x:e.clientX}; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointerup', () => dragging=false); box.addEventListener('pointercancel', () => dragging=false);
+  box.addEventListener('pointermove', e => { if (!dragging||!last) return; yaw += (e.clientX-last.x)*0.008; last={x:e.clientX}; draw3(); });
+  size();
+  if (!reduce){ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if (e.isIntersecting && tilt===0){ setTimeout(()=>goTilt(72),900); io.disconnect(); } }); },{threshold:.5}); io.observe(box); }
+
+  /* ---------- Part 3: geek region ---------- */
+  const ITEMS = [
+    ['Leo',1,0,3,'leo'], ['Mia',0,1,3,'mia'],
+    ['Star Wars',1.3,1.3,3.5], ['Video games',0.2,0.4,3.6], ['Comic books',0.5,0.1,2.4],
+    ['Robots',1.4,0.9,2.7], ['Action films',1.7,0.1,1.8], ['Chess club',-1.4,-1.0,2.8],
+    ['Romance',-1.8,-1.3,0.3], ['Cooking',-0.3,-1.8,0.9], ['Gardening',-1.8,0.3,0.5], ['Opera',-1.0,-0.9,1.5]
+  ];
+  const GC = [0.6,0.6,3.0];
+  const gBox = $('#geekBox'), gcv = $('#cvGeek'), gctx = gcv.getContext('2d');
+  let gYaw = -0.7, gPitch = 0.42, gSpin = !reduce, gDrag = false, gLast = null, gHalf = 1.0, gShow = true, gVisible = false;
+  const rgba = (hex, a) => { const h = hex.replace('#',''); const n = parseInt(h.length===3 ? h.split('').map(c=>c+c).join('') : h, 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+  function gSize(){ const r=gBox.getBoundingClientRect(); const d=Math.min(2,devicePixelRatio||1); gcv.width=Math.round(r.width*d); gcv.height=Math.round(r.height*d); gctx.setTransform(d,0,0,d,0,0); gDraw(); }
+  function gProj(x,y,z){ const r=gBox.getBoundingClientRect();
+    const X0=x-0.1, Y0=y-0.1, U=z-2.0;
+    const cy=Math.cos(gYaw), sy=Math.sin(gYaw);
+    const X = X0*cy - Y0*sy, D = X0*sy + Y0*cy;
+    const cp=Math.cos(gPitch), sp=Math.sin(gPitch);
+    const up = U*cp + D*sp, depth = D*cp - U*sp;
+    const sc = Math.min(r.width, r.height*1.25)*0.125;
+    return {x:r.width/2 + X*sc, y:r.height*0.52 - up*sc, depth}; }
+  const inside = it => Math.abs(it[1]-GC[0])<=gHalf && Math.abs(it[2]-GC[1])<=gHalf && Math.abs(it[3]-GC[2])<=gHalf;
+  function gDraw(){
+    const r=gBox.getBoundingClientRect(); if (!r.width) return; gctx.clearRect(0,0,r.width,r.height);
+    const grid=css('--grid'), ink=css('--ink'), ink2=css('--ink-2'), muted=css('--muted'), aqua=css('--aqua'), surface=css('--surface');
+    // floor grid (geek = 0)
+    gctx.strokeStyle=grid; gctx.lineWidth=1;
+    for (let i=-2;i<=2;i+=0.5){ let a=gProj(i,-2,0), b=gProj(i,2,0); gctx.beginPath(); gctx.moveTo(a.x,a.y); gctx.lineTo(b.x,b.y); gctx.stroke(); a=gProj(-2,i,0); b=gProj(2,i,0); gctx.beginPath(); gctx.moveTo(a.x,a.y); gctx.lineTo(b.x,b.y); gctx.stroke(); }
+    // axes
+    gctx.font='700 11px "JetBrains Mono", monospace'; gctx.textBaseline='middle';
+    const o=gProj(0,0,0);
+    const AX=[['SCI-FI',2.4,0,0,ink2],['SPACESHIPS',0,2.4,0,ink2],['GEEK CULTURE',0,0,4.9,aqua]];
+    AX.forEach(([n,x,y,z,c]) => { const e=gProj(x,y,z); gctx.strokeStyle=c; gctx.lineWidth=1.5; gctx.beginPath(); gctx.moveTo(o.x,o.y); gctx.lineTo(e.x,e.y); gctx.stroke(); });
+    // scene objects sorted back to front
+    const scene = [];
+    if (gShow){
+      const h=gHalf, V=[]; for (const dx of [-1,1]) for (const dy of [-1,1]) for (const dz of [-1,1]) V.push([GC[0]+dx*h, GC[1]+dy*h, GC[2]+dz*h]);
+      const P=V.map(v=>gProj(...v));
+      const F=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+      F.forEach(f => scene.push({depth: f.reduce((a,i)=>a+P[i].depth,0)/4, draw: () => {
+        gctx.beginPath(); f.forEach((i,k)=> k ? gctx.lineTo(P[i].x,P[i].y) : gctx.moveTo(P[i].x,P[i].y)); gctx.closePath();
+        gctx.fillStyle=rgba(aqua,0.13); gctx.fill(); gctx.strokeStyle=rgba(aqua,0.75); gctx.lineWidth=1.5; gctx.stroke(); }}));
+    }
+    ITEMS.forEach(it => { const p=gProj(it[1],it[2],it[3]); const inn = gShow ? inside(it) : true;
+      scene.push({depth:p.depth, draw: () => {
+        const f=gProj(it[1],it[2],0); gctx.strokeStyle=rgba(muted,0.35); gctx.setLineDash([2,3]); gctx.lineWidth=1; gctx.beginPath(); gctx.moveTo(f.x,f.y); gctx.lineTo(p.x,p.y); gctx.stroke(); gctx.setLineDash([]);
+        const color = it[4]==='leo' ? css('--violet') : it[4]==='mia' ? css('--orange') : (inn ? ink : muted);
+        const rad = it[4] ? 8 : 6;
+        gctx.fillStyle=color; gctx.beginPath(); gctx.arc(p.x,p.y,rad,0,Math.PI*2); gctx.fill(); gctx.strokeStyle=surface; gctx.lineWidth=2; gctx.stroke();
+        gctx.font = (it[4] ? '700 14px' : (inn ? '700 13px' : '400 13px')) + ' "Atkinson Hyperlegible", Arial, sans-serif';
+        gctx.textAlign='left'; gctx.textBaseline='middle'; gctx.fillStyle = it[4] ? color : (inn ? ink : muted); gctx.fillText(it[0], p.x+rad+5, p.y); }});
+    });
+    scene.sort((a,b)=>b.depth-a.depth).forEach(o=>o.draw());
+    gctx.font='700 11px "JetBrains Mono", monospace'; gctx.textBaseline='middle';
+    AX.forEach(([n,x,y,z,c]) => { const e=gProj(x,y,z); const left = e.x < o.x - 4; gctx.fillStyle=c; gctx.textAlign = left ? 'right' : 'left'; gctx.fillText(n, e.x + (left ? -6 : 6), e.y); });
+  }
+  function gReadout(){
+    const inn = ITEMS.filter(inside);
+    $('#geekCount').textContent = `${inn.length} of ${ITEMS.length}`;
+    $('#geekIn').innerHTML = inn.map(it => `<span class="${it[4]||''}">${it[0]}</span>`).join('');
+    const v=+$('#geekSize').value, label = v<75 ? 'Strict' : v<=112 ? 'Medium' : 'Generous';
+    $('#geekSizeVal').textContent = label; $('#geekSize').setAttribute('aria-valuetext', label);
+  }
+  $('#geekSize').addEventListener('input', e => { gHalf = +e.target.value/100; gReadout(); gDraw(); });
+  $('#geekCube').addEventListener('click', e => { gShow=!gShow; e.currentTarget.setAttribute('aria-pressed', gShow); e.currentTarget.textContent = gShow ? 'Hide region' : 'Show region'; gDraw(); });
+  const gSpinBtn = $('#geekSpin'); if (reduce){ gSpinBtn.textContent='Resume rotation'; gSpinBtn.setAttribute('aria-pressed','false'); }
+  gSpinBtn.addEventListener('click', () => { gSpin=!gSpin; gSpinBtn.setAttribute('aria-pressed', gSpin); gSpinBtn.textContent = gSpin ? 'Pause rotation' : 'Resume rotation'; });
+  gBox.addEventListener('pointerdown', e => { gDrag=true; gLast={x:e.clientX,y:e.clientY}; gBox.setPointerCapture(e.pointerId); });
+  gBox.addEventListener('pointerup', () => gDrag=false); gBox.addEventListener('pointercancel', () => gDrag=false);
+  gBox.addEventListener('pointermove', e => { if (!gDrag||!gLast) return; gYaw += (e.clientX-gLast.x)*0.008; gPitch = Math.max(0.05, Math.min(1.25, gPitch + (e.clientY-gLast.y)*0.006)); gLast={x:e.clientX,y:e.clientY}; gDraw(); });
+  new ResizeObserver(gSize).observe(gBox);
+  new IntersectionObserver(es => es.forEach(e => { gVisible = e.isIntersecting; })).observe(gBox);
+  (function gLoop(){ if (gSpin && !gDrag && gVisible){ gYaw += 0.004; gDraw(); } requestAnimationFrame(gLoop); })();
+  gReadout(); gSize();
+
+  /* ---------- Part 4: matrix morph ---------- */
+  const M = [[0.95,0.80],[0.30,0.55]];   // columns: where Sci-Fi lands, where Spaceships lands
+  const sv=$('#morph'), MW=560, MH=420, ORG={x:150,y:330}, UN=104;
+  const gG=el('g',{},sv), gA=el('g',{},sv), gV=el('g',{},sv);
+  const defs=el('defs',{},sv); ['violet','orange','aqua'].forEach(c=>{ const mk=el('marker',{id:'mk-'+c,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto'},defs); el('path',{d:'M0 0 L10 5 L0 10 z',fill:`var(--${c})`},mk); });
+  const gridLines=[]; for (let i=-1;i<=4;i++){ gridLines.push({a:[i,-1],b:[i,4],el:el('line',{stroke:'var(--grid)'},gG)}); gridLines.push({a:[-1,i],b:[4,i],el:el('line',{stroke:'var(--grid)'},gG)}); }
+  const axX=el('line',{stroke:'var(--aqua)','stroke-width':2,'marker-end':'url(#mk-aqua)'},gA), axY=el('line',{stroke:'var(--aqua)','stroke-width':2,'marker-end':'url(#mk-aqua)'},gA);
+  const e1t=el('text',{class:'small','font-weight':'700'},gA), e2t=el('text',{class:'small','font-weight':'700'},gA); e1t.textContent='"Sci-Fi" axis'; e2t.textContent='"Spaceships" axis'; e1t.style.fill='var(--aqua)'; e2t.style.fill='var(--aqua)';
+  const vL=el('line',{stroke:'var(--violet)','stroke-width':4,'stroke-linecap':'round','marker-end':'url(#mk-violet)'},gV), vM=el('line',{stroke:'var(--orange)','stroke-width':4,'stroke-linecap':'round','marker-end':'url(#mk-orange)'},gV);
+  const tL=el('text',{class:'lab'},gV), tM=el('text',{class:'lab'},gV); tL.textContent='Leo'; tM.textContent='Mia'; tL.style.fill='var(--violet)'; tM.style.fill='var(--orange)';
+  const arc=el('path',{fill:'none',stroke:'var(--ink)','stroke-width':1.5},gV);
+  const arcT=el('text',{class:'small','font-weight':'700'},gV);
+  const mt = t => [[1+(M[0][0]-1)*t, M[0][1]*t],[M[1][0]*t, 1+(M[1][1]-1)*t]];
+  const ap = (m,v) => [m[0][0]*v[0]+m[0][1]*v[1], m[1][0]*v[0]+m[1][1]*v[1]];
+  const P = v => ({x:ORG.x+v[0]*UN, y:ORG.y-v[1]*UN});
+  const setLine = (ln,a,b) => { const A=P(a),B=P(b); ln.setAttribute('x1',A.x); ln.setAttribute('y1',A.y); ln.setAttribute('x2',B.x); ln.setAttribute('y2',B.y); };
+  const morphS=$('#morphT'); let morphAnim=null;
+  function render(t){
+    const m=mt(t);
+    gridLines.forEach(g => setLine(g.el, ap(m,g.a), ap(m,g.b)));
+    setLine(axX, ap(m,[-1,0]), ap(m,[2.9,0])); setLine(axY, ap(m,[0,-1]), ap(m,[0,2.9]));
+    const p1=P(ap(m,[2.9,0])), p2=P(ap(m,[0,2.9])); e1t.setAttribute('x',p1.x-6); e1t.setAttribute('y',p1.y+18); e1t.setAttribute('text-anchor','end'); e2t.setAttribute('x',p2.x+10); e2t.setAttribute('y',p2.y+4);
+    const L=ap(m,[1,0]), Mi=ap(m,[0,1]);
+    const L2=[L[0]*2.0,L[1]*2.0], M2=[Mi[0]*2.0,Mi[1]*2.0];
+    setLine(vL,[0,0],L2); setLine(vM,[0,0],M2);
+    const pL=P(L2), pM=P(M2); tL.setAttribute('x',pL.x+10); tL.setAttribute('y',pL.y+18); tM.setAttribute('x',pM.x+10); tM.setAttribute('y',pM.y-6);
+    const dot=L[0]*Mi[0]+L[1]*Mi[1], cos=dot/(Math.hypot(...L)*Math.hypot(...Mi)), ang=deg(Math.acos(Math.max(-1,Math.min(1,cos))));
+    $('#mDot').textContent=dot.toFixed(2); $('#mCos').textContent=cos.toFixed(2); $('#mAng').textContent=Math.round(ang)+'°';
+    $('#mCos').className='v '+(cos>0.8?'good':cos<0.2?'bad':'');
+    const a0=Math.atan2(L[1],L[0]), a1=Math.atan2(Mi[1],Mi[0]); const R=48; const s=P([Math.cos(a0)*R/UN,Math.sin(a0)*R/UN]), e=P([Math.cos(a1)*R/UN,Math.sin(a1)*R/UN]);
+    arc.setAttribute('d',`M${s.x} ${s.y} A${R} ${R} 0 0 0 ${e.x} ${e.y}`); const mid=(a0+a1)/2; const q=P([Math.cos(mid)*(R+16)/UN,Math.sin(mid)*(R+16)/UN]); arcT.setAttribute('x',q.x-10); arcT.setAttribute('y',q.y+4); arcT.textContent=Math.round(ang)+'°';
+    $('#m11').textContent=m[0][0].toFixed(2); $('#m12').textContent=m[0][1].toFixed(2); $('#m21').textContent=m[1][0].toFixed(2); $('#m22').textContent=m[1][1].toFixed(2);
+    $('#leoOut').textContent=`[${L[0].toFixed(2)}, ${L[1].toFixed(2)}]`; $('#miaOut').textContent=`[${Mi[0].toFixed(2)}, ${Mi[1].toFixed(2)}]`;
+    $('#morphVal').textContent=Math.round(t*100)+'%'; morphS.value=Math.round(t*100); morphS.setAttribute('aria-valuetext',Math.round(t*100)+' percent');
+  }
+  function goMorph(target){ if (morphAnim) cancelAnimationFrame(morphAnim); const from=+morphS.value/100, t0=performance.now(), dur=reduce?1:1200;
+    (function f(now){ const k=ease(Math.min(1,(now-t0)/dur)); render(from+(target-from)*k); if (k<1) morphAnim=requestAnimationFrame(f); else morphAnim=null; })(t0); }
+  morphS.addEventListener('input', () => { if (morphAnim) cancelAnimationFrame(morphAnim); render(+morphS.value/100); });
+  $('#mRaw').addEventListener('click', () => goMorph(0)); $('#mLearn').addEventListener('click', () => goMorph(1));
+  render(0);
+  if (!reduce){ const io2=new IntersectionObserver(es=>{ es.forEach(e=>{ if (e.isIntersecting && +morphS.value===0){ setTimeout(()=>goMorph(1),900); io2.disconnect(); } }); },{threshold:.5}); io2.observe(sv); }
+
+  /* ---------- Part 5: angle ---------- */
+  const asv=$('#ang'), AO={x:240,y:232}, AR=200;
+  const adefs=el('defs',{},asv); ['violet','orange'].forEach(c=>{ const mk=el('marker',{id:'ak-'+c,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto'},adefs); el('path',{d:'M0 0 L10 5 L0 10 z',fill:`var(--${c})`},mk); });
+  el('line',{x1:20,y1:AO.y,x2:460,y2:AO.y,stroke:'var(--grid)'},asv);
+  const aA=el('line',{x1:AO.x,y1:AO.y,x2:AO.x+AR,y2:AO.y,stroke:'var(--violet)','stroke-width':4,'stroke-linecap':'round','marker-end':'url(#ak-violet)'},asv);
+  const aB=el('line',{x1:AO.x,y1:AO.y,stroke:'var(--orange)','stroke-width':4,'stroke-linecap':'round','marker-end':'url(#ak-orange)'},asv);
+  const aArc=el('path',{fill:'none',stroke:'var(--ink)','stroke-width':1.5},asv);
+  const projL=el('line',{stroke:'var(--orange)','stroke-dasharray':'3 4','stroke-width':1.5,opacity:.7},asv);
+  const shadow=el('line',{y1:AO.y,y2:AO.y,stroke:'var(--orange)','stroke-width':7,'stroke-linecap':'round',opacity:.35},asv);
+  const sT=el('text',{class:'small'},asv);
+  const angS=$('#angS');
+  function renderAng(){ const a=+angS.value, r=a*Math.PI/180; const bx=AO.x+AR*Math.cos(r), by=AO.y-AR*Math.sin(r);
+    aB.setAttribute('x2',bx); aB.setAttribute('y2',by);
+    aArc.setAttribute('d', a===0 ? '' : `M${AO.x+40} ${AO.y} A40 40 0 ${a>180?1:0} 0 ${AO.x+40*Math.cos(r)} ${AO.y-40*Math.sin(r)}`);
+    projL.setAttribute('x1',bx); projL.setAttribute('y1',by); projL.setAttribute('x2',bx); projL.setAttribute('y2',AO.y);
+    shadow.setAttribute('x1',AO.x); shadow.setAttribute('x2',bx);
+    const cos=Math.cos(r); $('#cosV').textContent=cos.toFixed(2); $('#angVal').textContent=a+'°'; angS.setAttribute('aria-valuetext',a+' degrees');
+    $('#cosM').textContent = a<=15 ? 'The same thing' : a<=40 ? 'Almost the same thing' : a<=70 ? 'Related' : a<=110 ? 'Unrelated' : a<=150 ? 'Pulling apart' : 'Opposites';
+    sT.setAttribute('x',AO.x+8); sT.setAttribute('y',AO.y+22); sT.textContent = `how much of Mia lies along Leo: ${cos.toFixed(2)}`;
+  }
+  angS.addEventListener('input', renderAng); renderAng();
+})();
+</script>
